@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#101e2d" />
+    <title>Fiorino OBD · Canlı telemetri</title>
+    <link href="/static/style.css" rel="stylesheet" />
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+      </symbol>
+      <symbol id="bluetooth" viewBox="0 0 24 24">
+        <path d="m6 6 12 11-6 5V2l6 5L6 18" />
+      </symbol>
+      <symbol id="watch" viewBox="0 0 24 24">
+        <circle cx="12" cy="14" r="8" />
+        <path d="M10 2h4m-2 4V2m6 6 2-2m-8 8 3-4" />
+      </symbol>
+      <symbol id="chip" viewBox="0 0 24 24">
+        <rect x="5" y="5" width="14" height="14" rx="3" />
+        <path
+          d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z"
+        />
+      </symbol>
+      <symbol id="shield" viewBox="0 0 24 24">
+        <path d="M12 22Q3 18 4 5l8-3 8 3q1 13-8 17M8 12l3 3 5-6" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="wrap nav">
+        <div class="brand">
+          <svg viewBox="0 0 44 40" aria-hidden="true">
+            <rect width="44" height="40" rx="11" fill="#136653" />
+            <path
+              d="M7 27 16 12h6l-9 15zm10 0 9-15h12l-3 5h-6l-2 3h6l-3 5h-6l-1 2z"
+              fill="#e3fff2"
+            /></svg
+          >Fiorino <span>OBD</span>
+        </div>
+        <span class="pill" id="status">Bağlantı yok</span>
+        <div class="exports">
+          <button id="bundle" class="ink">
+            <svg><use href="#download" /></svg>Kaydı indir</button
+          ><button
+            id="more"
+            aria-label="İndirme seçenekleri"
+            aria-expanded="false"
+            class="ink"
+          >
+            ⌄
+          </button>
+          <div id="formats" hidden>
+            <button data-ext="json">JSON · Tüm oturum</button
+            ><button data-ext="csv">CSV · Telemetri</button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="notice" role="alert" hidden></div>
+      <div class="intro">
+        <div>
+          <div class="kicker">
+            FIAT FIORINO &nbsp; / &nbsp; 2009 &nbsp; · &nbsp; 1.3 MULTIJET
+          </div>
+          <h1>Canlı telemetri</h1>
+        </div>
+        <div class="meta">
+          <span id="time">00:00</span><span id="rows">0 örnek</span
+          ><span id="hz">null Hz</span>
+        </div>
+      </div>
+      <div class="top">
+        <section class="chart">
+          <div class="tools">
+            <div class="tabs" id="traces">
+              <button class="on" data-group="0">Devir &amp; Rail</button
+              ><button data-group="1">MAP &amp; MAF</button
+              ><button data-group="2">EGR</button>
+            </div>
+            <select id="range" aria-label="Grafik süresi">
+              <option value="15">15 sn</option>
+              <option value="30" selected>30 sn</option>
+              <option value="60">60 sn</option>
+            </select>
+          </div>
+          <div id="meters">
+            <div>
+              <span id="leftName">Motor devri</span
+              ><strong id="leftVal">null</strong
+              ><small id="leftUnit">d/dk</small>
+            </div>
+            <div>
+              <span id="rightName">Rail basıncı</span
+              ><strong id="rightVal">null</strong
+              ><small id="rightUnit">bar</small>
+            </div>
+          </div>
+          <div class="plot">
+            <canvas
+              id="canvas"
+              role="img"
+              aria-label="Zamana göre sensör değerleri"
+            ></canvas
+            ><span id="empty">Adaptör bağlantısı bekleniyor</span>
+          </div>
+          <div class="legend" id="legend">
+            <span>805 d/dk hedef</span><span>780 altı</span
+            ><span id="railType"></span
+            ><button id="zoom">Rölantiye odaklan</button>
+          </div>
+        </section>
+        <section class="card connect">
+          <h2>
+            <svg><use href="#bluetooth" /></svg>Adaptör bağlantısı
+          </h2>
+          <div class="tabs" id="modes">
+            <button data-mode="ble" class="on">BLE</button
+            ><button data-mode="serial">Seri port</button
+            ><button data-mode="wifi">Wi-Fi</button>
+          </div>
+          <label for="device" id="deviceLabel">Bluetooth LE cihazı</label>
+          <div class="devices">
+            <select id="device">
+              <option value="">Cihaz seçin</option></select
+            ><button id="scan">Tara</button>
+          </div>
+          <p id="deviceNote">
+            JFIND JF327’yi bulmak için tarayın. Mac’te Bluetooth izni verin.
+          </p>
+          <label class="check"
+            ><input
+              title="Her bırakmanın ilk 2 saniyesinde yalnızca devir ve rail okunur."
+              id="focus"
+              type="checkbox"
+            />Devir ve rail öncelikli örnekleme</label
+          >
+          <button class="primary full" id="link" disabled>
+            Bağlan ve kaydet
+          </button>
+          <div class="protection">
+            <svg><use href="#shield" /></svg><span id="policy">Salt okunur</span
+            ><span id="protocol">MJD 6F3</span>
+          </div>
+        </section>
+      </div>
+      <section
+        class="card sensors"
+        id="sensors"
+        aria-label="Sensörler"
+      ></section>
+      <div class="lower">
+        <section class="card module" id="wizard">
+          <h2>
+            <svg><use href="#watch" /></svg>Güdümlü test
+            <small id="remaining">60 sn</small>
+          </h2>
+          <p id="guide" aria-live="polite">
+            İki gaz bırakma geçişinde minimum devri, rail basıncını ve
+            toparlanma süresini ölçün.
+          </p>
+          <div class="phases" id="phaseBars" aria-hidden="true"></div>
+          <div class="choices">
+            <label class="check"
+              ><input type="checkbox" id="voice" checked />Sesli
+              yönlendirme</label
+            >
+          </div>
+          <button id="test" class="primary full" disabled>
+            Güdümlü testi başlat
+          </button>
+        </section>
+        <section class="card module">
+          <h2>
+            <svg><use href="#chip" /></svg>Marelli 6F3 <small>29 bit CAN</small>
+          </h2>
+          <p id="scanText">
+            Sabit rölantide ECU kimliğini, arıza kodlarını ve 465 veri bloğunu
+            okuyun. Telemetri tarama boyunca durur.
+          </p>
+          <progress id="progress" max="465" value="0" hidden></progress>
+          <label class="check choices"
+            ><input type="checkbox" id="advanced" />Gelişmiş tarama · yalnızca
+            bu sefer</label
+          >
+          <button id="snapshot" class="outline full" disabled>
+            Derin taramayı başlat
+          </button>
+        </section>
+      </div>
+      <section id="results" class="card" hidden>
+        <h2>Son tamamlanan test</h2>
+        <div id="report"></div>
+      </section>
+      <details class="card" id="details">
+        <summary>Ham yanıtlar ve ECU bilgileri</summary>
+        <pre id="raw"></pre>
+      </details>
+      <footer>
+        Aracı açık havada, el freni çekili ve vites boştayken test edin. Sürüş
+        sırasında kullanmayın. Kayıtlar VIN içerebilir.
+      </footer>
+    </main>
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2 id="confirmTitle"></h2>
+        <p>
+          Aracın açık havada ve hareketsiz, vitesin boşta, el freninin çekili
+          olduğunu doğrulayın. Motor sıcakken başlayın. Anormal ses veya uyarıda
+          testi durdurun.
+        </p>
+        <p id="warning" hidden>
+          Gelişmiş tarama 0A, 1902FF, 1800FF00, 1081 / 1003 / 1001 ve 3E00
+          kullanabilir. ECU’nun geçici teşhis oturumunu değiştirebilir.
+        </p>
+        <div class="dialogbuttons">
+          <button value="cancel">Vazgeç</button
+          ><button class="primary" value="go">Başlat</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
