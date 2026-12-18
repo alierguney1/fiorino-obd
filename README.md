@@ -58,11 +58,29 @@ Tüm taşıma türleri `fiorino/protocol.py` içindeki kesin komut listesini kul
 - Normal derin tarama standart okuma, kimlik sorguları, 254 yerel blok ve 211 DID ile sınırlıdır. Pozitif bloklar ilk yanıtın üzerinden en az iki saniye geçince yeniden istenir. `changed_byte_offsets` alanı yanıt servisi ve kimliği çıkarıldıktan sonraki sıfır tabanlı veri konumlarını gösterir. Değişen baytlar tek başına mekanik teşhis sağlamaz.
 - **Gelişmiş tarama** her seferinde ayrı seçilir. Yalnız o işlemde `0A`, `1902FF`, `1800FF00`, `1081`, `1003`, `1001` ve `3E00` kullanılabilir. Bu mod geçici teşhis oturumunu etkileyebilir. Uygun negatif yanıtlarda alternatif oturum denenir. Pozitif onay yoksa oturum açık varsayılmaz. Onaylı oturumda TesterPresent kullanılır. Oturum girişimi yapıldıysa çıkışta `1001` denenir. CAN filtresi ve akış kontrolü sıfırlanır, ELM yeniden başlatılır. Fiziksel kopmada geri yükleme garanti edilemez.
 
+## Yapay zekâ ile değerlendirme ve ses kaydı
+
+**AI paketini indir** düğmesi tek bir `fiorino_ai_paketi.zip` verir. Bu dosyayı Claude gibi bir yapay zekâya veya ses dosyası okuyabilen bir ajana yükleyin.
+
+| Dosya | İçerik |
+|---|---|
+| `ai_report.md` | Oturum bilgisi, ölçüm geçerliliği notları, arıza kodları, faz bazında min/medyan/ortalama/maks/std tabloları, gaz bırakma düşüşleri, veri kalitesi, Marelli tarama özeti, ses zaman işaretleri ve hazır Türkçe talimat |
+| `ai_summary.json` | Aynı özet, makine okunur biçimde. Pozitif Marelli bloklarının ham baytları da buradadır |
+| `telemetry.csv` | Ham yanıt sütunu olmadan sade tablo. `t_s` saniyedir. Boş hücre ölçüm yok demektir |
+| `fiorino_obd_session.json` | Tam kayıt |
+| `audio_N.*` | Eklenen ses kayıtları |
+
+- **Mac’te mikrofon** Güdümlü testten önce **Motor sesini kaydet** seçeneğini işaretleyin. Kayıt test onayıyla başlar, test bitince durur ve oturuma eklenir. Başlangıç anı oturum saatine göre saklanır. Raporda her fazın ses dosyasındaki saniyesi yazılır. Hizalama yaklaşık 100–200 ms hassasiyettedir. Test başlamazsa kayıt atılır.
+- **iPhone** Safari, HTTP üzerinden mikrofon açmaz. Testten önce Ses Kayıtları uygulamasında kaydı başlatın. Telefonu motor bölmesine yakın ve güvenli bir yere koyun. Bitince kaydı Dosyalar’a kaydedin ve **Ses dosyası ekle** ile yükleyin. Uygulamanın sesli yönergeleri kayıtta duyulur ve zaman işareti olur.
+- Bir oturuma en fazla altı ses dosyası eklenir. Dosya başına sınır 60 MB’dir. Desteklenen biçimler m4a, mp3, wav, aac, webm, ogg, mp4 ve mov.
+- Rapor teşhis koymaz. Soğuk motor, düşük örnekleme hızı ve okunamayan kanallar gibi ölçüm sınırlarını açıkça yazar. VIN’in seri numarası kısmı raporda gizlenir. Tam kayıt JSON dosyası VIN içerebilir.
+
 ## Kayıt dosyaları ve gizlilik
 
 Mac’te `~/FiorinoOBD/sessions/<oturum>/` altında test, tarama ve bağlantı sonunda otomatik kayıt alınır. Ani güç kaybı son kayıttan sonraki bölümü kaybettirebilir. Yeni bağlantı panelde yeni oturum açar. Eski dosyalar diskte kalır.
 
 - `fiorino_obd_session.json` içinde üst bilgiler, başlangıç komutları, PID haritası, DTC, telemetri, testler ve Marelli kayıtları bulunur. `transient_summary` en son tamamlanan testi gösterir. Öncekiler `guided_tests` ve `previous_snapshots` içinde tutulur.
+- Eklenen ses kayıtları aynı klasöre `audio_N.*` adıyla yazılır.
 - `fiorino_obd_session.csv` her tur için alanları, sensör zamanlarını ve JSON biçiminde `raw` sütununu içerir. O turda okunmayan alan `null` olur ve `raw` içinde anahtarı yoktur. Sorgulanıp geçerli yanıt alınamayan alanda değer `null` olur, gerçek `raw_response` saklanır. ELM istem sonlandırıcısı `>` dosyaya eklenmez.
 - Kayıtlar araç kimlik numarası ve ECU kimlikleri içerebilir. Herkese açık repoya, issue veya ekran görüntüsüne ham kayıt eklemeyin. Uygulama kayıtları harici bir sunucuya göndermez.
 

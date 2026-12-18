@@ -6,7 +6,7 @@ import secrets
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
@@ -15,6 +15,7 @@ from . import analysis, exports
 from .recorder import Recorder
 
 STATIC = Path(__file__).parent / "static"
+MAX_AUDIO = 60 * 1024 * 1024
 Mode = Literal["ble", "serial", "wifi"]
 
 
@@ -42,6 +43,7 @@ def create_app(key):
             await recorder.job
 
     app = FastAPI(lifespan=lifetime, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.recorder = recorder
 
     def allowed(headers, token):
         origin = headers.get("origin")
@@ -60,7 +62,7 @@ def create_app(key):
             {
                 "Cache-Control": "no-store",
                 "Referrer-Policy": "no-referrer",
-                "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+                "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws:; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
                 "X-Content-Type-Options": "nosniff",
             }
         )
@@ -100,14 +102,45 @@ def create_app(key):
             raise HTTPException(409, str(exc)) from exc
         return {"accepted": True}
 
+    @app.post("/api/audio")
+    async def audio(
+        request: Request,
+        source: Literal["mic", "file"],
+        start_ms: int | None = None,
+        name: str = Query(default="", max_length=200),
+    ):
+        declared = request.headers.get("content-length")
+        if declared and declared.isdigit() and int(declared) > MAX_AUDIO:
+            raise HTTPException(413, "Ses dosyası 60 MB sınırını aşıyor.")
+        body = bytearray()
+        async for chunk in request.stream():
+            body.extend(chunk)
+            if len(body) > MAX_AUDIO:
+                raise HTTPException(413, "Ses dosyası 60 MB sınırını aşıyor.")
+        if len(body) < 512:
+            raise HTTPException(400, "Ses kaydı boş görünüyor.")
+        try:
+            return await recorder.add_audio(
+                bytes(body),
+                request.headers.get("content-type", ""),
+                source,
+                start_ms if source == "mic" else None,
+                name,
+            )
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
     @app.get("/api/export/{kind}")
-    async def export(kind: Literal["json", "csv", "zip"]):
-        mime = {"json": "application/json", "csv": "text/csv", "zip": "application/zip"}[kind]
-        content = await asyncio.to_thread(exports.output, recorder.export(), kind)
+    async def export(kind: Literal["json", "csv", "zip", "ai"]):
+        mime = {"json": "application/json", "csv": "text/csv"}.get(kind, "application/zip")
+        content = await asyncio.to_thread(
+            exports.output, recorder.export(), kind, list(recorder.clips)
+        )
+        filename = "fiorino_ai_paketi.zip" if kind == "ai" else f"{exports.NAME}.{kind}"
         return Response(
             content,
             media_type=mime,
-            headers={"Content-Disposition": f'attachment; filename="{exports.NAME}.{kind}"'},
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
 
     @app.websocket("/ws")

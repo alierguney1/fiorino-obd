@@ -57,7 +57,8 @@
             ⌄
           </button>
           <div id="formats" hidden>
-            <button data-ext="json">JSON · Tüm oturum</button
+            <button data-ext="ai">AI paketi · Rapor, veri, ses</button
+            ><button data-ext="json">JSON · Tüm oturum</button
             ><button data-ext="csv">CSV · Telemetri</button>
           </div>
         </div>
@@ -172,6 +173,10 @@
               ><input type="checkbox" id="voice" checked />Sesli
               yönlendirme</label
             >
+            <label class="check"
+              ><input type="checkbox" id="record" />Motor sesini kaydet ·
+              mikrofon</label
+            >
           </div>
           <button id="test" class="primary full" disabled>
             Güdümlü testi başlat
@@ -198,6 +203,25 @@
       <section id="results" class="card" hidden>
         <h2>Son tamamlanan test</h2>
         <div id="report"></div>
+      </section>
+      <section class="card" id="aiCard">
+        <h2>Yapay zekâ ile değerlendirme</h2>
+        <p id="aiText">
+          AI paketi tek ZIP dosyasıdır. Özet rapor, sade telemetri tablosu, tam
+          kayıt ve eklenen ses kayıtları içindedir. Raporun sonunda hazır bir
+          talimat var. ZIP dosyasını Claude gibi bir yapay zekâya yükleyin.
+        </p>
+        <p id="audioNote"></p>
+        <div class="aibuttons">
+          <button id="aiExport" class="primary">AI paketini indir</button
+          ><button id="attach" class="outline">Ses dosyası ekle</button>
+          <input
+            type="file"
+            id="audioFile"
+            accept="audio/*,video/mp4,video/quicktime,.m4a,.mp3,.wav,.aac,.webm,.ogg"
+            hidden
+          />
+        </div>
       </section>
       <details class="card" id="details">
         <summary>Ham yanıtlar ve ECU bilgileri</summary>

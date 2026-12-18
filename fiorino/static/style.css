@@ -518,6 +518,7 @@ progress {
   accent-color: var(--green);
 }
 #results,
+#aiCard,
 details {
   margin-top: 18px;
 }
@@ -805,4 +806,18 @@ dialog p {
   font-size: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+#aiCard p {
+  margin: 10px 0 0;
+  line-height: 1.6;
+}
+#audioNote:empty {
+  display: none;
+}
+.aibuttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
 }

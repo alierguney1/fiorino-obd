@@ -13,6 +13,21 @@ from .elm import Elm
 from .links import BAUDS, Discovery, LinkError
 
 SLOW = ("0105", "010F", "012C", "012D", "0104", "0142", "ATRV")
+AUDIO_TYPES = {
+    "audio/webm": "webm",
+    "audio/ogg": "ogg",
+    "audio/mp4": "m4a",
+    "audio/x-m4a": "m4a",
+    "audio/m4a": "m4a",
+    "audio/aac": "aac",
+    "audio/mpeg": "mp3",
+    "audio/wav": "wav",
+    "audio/x-wav": "wav",
+    "audio/wave": "wav",
+    "video/mp4": "mp4",
+    "video/quicktime": "mov",
+}
+MAX_CLIPS = 6
 
 
 def now():
@@ -43,6 +58,7 @@ def new_session():
         initialization=[],
         marelli_6f3_snapshot=snapshot.empty_snapshot(),
         previous_snapshots=[],
+        audio=[],
         events=[],
     )
 
@@ -86,6 +102,7 @@ class Recorder:
         self.active_ms = 0
         self.cycle = 0
         self.last_rpm_ms = None
+        self.clips = []
 
     def clock(self):
         return (time.monotonic_ns() - self.start_ns) // 1_000_000
@@ -298,6 +315,37 @@ class Recorder:
         if not plan:
             await asyncio.sleep(0.02)
 
+    async def add_audio(self, content, mime, source, start_ms, original):
+        mime = mime.split(";")[0].strip().lower()
+        if mime not in AUDIO_TYPES:
+            raise ValueError("Desteklenmeyen ses biçimi. m4a, mp3, wav, webm veya ogg seçin.")
+        if not self.meta["started_at"]:
+            raise ValueError("Önce bir kayıt oturumu açın.")
+        if len(self.clips) >= MAX_CLIPS:
+            raise ValueError("Bu oturuma en fazla altı ses kaydı eklenebilir.")
+        if start_ms is not None and not 0 <= start_ms <= self.clock() + 1000:
+            start_ms = None
+        name = f"audio_{len(self.clips) + 1}.{AUDIO_TYPES[mime]}"
+        info = dict(
+            file=name,
+            source=source,
+            mime=mime,
+            bytes=len(content),
+            start_ms=start_ms,
+            original_name=original[:120] if original else None,
+            added_ms=self.clock(),
+        )
+        self.clips.append(dict(file=name, content=content))
+        self.data["audio"].append(info)
+        self.event(f"Ses kaydı eklendi · {name}")
+        try:
+            await asyncio.to_thread(exports.save_audio, self.meta["session_id"], name, content)
+        except Exception as exc:
+            self.event("Ses dosyası diske yazılamadı. " + str(exc))
+        if self.state == "offline":
+            await self.persist()
+        return info
+
     async def end_voltage(self):
         end = await self.elm.query("ATRV", log=self.data["events"])
         self.meta.update(end_voltage=end["value"], end_voltage_response=end)
@@ -424,4 +472,5 @@ class Recorder:
             snapshot_status=snap["status"],
             positives=len(snap["positive_mode21_blocks"]) + len(snap["positive_mode22_dids"]),
             last_event=self.data["events"][-1] if self.data["events"] else None,
+            audio=len(self.data["audio"]),
         )
