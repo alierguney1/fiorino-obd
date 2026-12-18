@@ -821,3 +821,138 @@ dialog p {
   gap: 10px;
   margin-top: 16px;
 }
+
+#macOptions, #micSetup {
+  display: grid;
+  gap: 9px;
+}
+#micSetup {
+  padding: 14px;
+  border-radius: 12px;
+  background: #f2f6f7;
+  min-width: 0;
+}
+#micSetup select, #micSetup meter {
+  width: 100%;
+}
+#micSetup p {
+  font-size: 13px;
+}
+#micStatus, #confirmMic, #clipStatus, #saveClip {
+  color: var(--green);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#micStatus.error, #clipStatus.error {
+  color: #a4432c;
+}
+
+/* The Mac fills the viewport without requiring a browser fullscreen gesture. */
+#driver {
+  --cue: var(--mint);
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  color: #f5f9fc;
+  background: #101f2e;
+  font-variant-numeric: tabular-nums;
+}
+#driver[data-tone="power"] {
+  --cue: var(--amber);
+}
+#driver[data-tone="release"] {
+  --cue: #ff998a;
+}
+.cockpit {
+  width: min(90%, 1440px);
+  min-height: 100%;
+  margin: auto;
+  padding: 5vh 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 3vh, 36px);
+}
+.driverHead, .driverInfo, .driverFoot, .cue {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  color: #bfceda;
+  font-size: clamp(16px, 1.7vw, 26px);
+}
+#driverAudio {
+  max-width: 55%;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+#driverAudio.recording {
+  color: var(--mint);
+}
+#testProgress {
+  height: 9px;
+  accent-color: var(--cue);
+}
+.cue {
+  flex: 1;
+  color: var(--cue);
+}
+#instruction {
+  font-size: clamp(40px, min(7.2vw, 13vh), 120px);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+#target {
+  font-size: clamp(22px, min(4.3vw, 8vh), 68px);
+  margin-top: 2vh;
+  line-height: 1.2;
+  color: white;
+  font-weight: 550;
+}
+.dial {
+  flex: none;
+  display: grid;
+  text-align: center;
+  gap: 8px;
+  width: 2.8em;
+  font-size: clamp(66px, min(10vw, 18vh), 155px);
+  line-height: 1;
+  border-left: 1px solid #354958;
+}
+.dial span {
+  font-size: clamp(18px, 2vw, 32px);
+  color: #bfceda;
+}
+.driverInfo, .driverFoot {
+  border-top: 1px solid #354958;
+  padding-top: 3vh;
+  flex-wrap: wrap;
+}
+#driverRpm {
+  color: #fff;
+  font-size: clamp(30px, 4vw, 70px);
+  margin-left: 10px;
+}
+.driverFoot {
+  font-size: clamp(14px, 1.35vw, 20px);
+}
+#driverStop {
+  font-size: 17px;
+  min-height: 48px;
+  padding: 0 22px;
+}
+@media (max-width: 680px) {
+  .cue {
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+  }
+  .dial {
+    border: 0;
+    display: flex;
+    align-items: baseline;
+  }
+}

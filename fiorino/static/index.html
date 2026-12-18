@@ -10,6 +10,8 @@
     <title>Fiorino OBD · Canlı telemetri</title>
     <link href="/static/style.css" rel="stylesheet" />
     <script defer src="/static/sync.js"></script>
+    <script defer src="/static/microphone.js"></script>
+    <script defer src="/static/driver.js"></script>
     <script defer src="/static/app.js"></script>
   </head>
   <body>
@@ -169,16 +171,31 @@
             toparlanma süresini ölçün.
           </p>
           <div class="phases" id="phaseBars" aria-hidden="true"></div>
-          <div class="choices">
+          <div class="choices" id="macOptions">
             <label class="check"
-              ><input type="checkbox" id="voice" checked />Sesli
-              yönlendirme</label
+              ><input type="checkbox" id="voice" checked />Mac’ten sesli yönerge</label
             >
             <label class="check"
-              ><input type="checkbox" id="record" />Motor sesini kaydet ·
-              mikrofon</label
+              ><input type="checkbox" id="record" />Motor sesini kaydet · iPhone veya Mac</label
             >
           </div>
+          <div id="micSetup" hidden>
+            <label for="micInput">Mikrofon</label>
+            <div class="devices">
+              <select id="micInput"></select>
+              <button id="micRefresh" class="outline">Yenile</button>
+            </div>
+            <meter id="micLevel" min="0" max="1" value="0" aria-label="Mikrofon seviyesi"></meter>
+            <p id="micStatus" role="status"></p>
+            <p id="micLimit" hidden>Bu oturumda altı ses kaydı var. Yeni kayıt için
+              yeni oturum açın veya ses kaydını kapatın.</p>
+            <p>iPhone’u kilitleyip aracın yanında sağlam bir standa sabitleyin.
+              Sıcak kaputun üzerine veya motor bölmesine koymayın. Kişisel Erişim
+              Noktası kapalı olsun. iPhone görünmüyorsa Mac’te Sistem Ayarları
+              → Ses → Giriş’i kontrol edip listeyi yenileyin.</p>
+          </div>
+          <p id="clipStatus" role="status" hidden></p>
+          <a id="saveClip" hidden>Ses kaydını Mac’e indir</a>
           <button id="test" class="primary full" disabled>
             Güdümlü testi başlat
           </button>
@@ -233,6 +250,33 @@
         sırasında kullanmayın. Kayıtlar VIN içerebilir.
       </footer>
     </main>
+    <dialog id="driver" aria-labelledby="instruction">
+      <div class="cockpit">
+        <div class="driverHead">
+          <span id="stepNumber"></span>
+          <span id="driverAudio"></span>
+        </div>
+        <progress id="testProgress" max="60000" value="0" aria-label="Test ilerlemesi"></progress>
+        <div class="cue">
+          <div aria-live="assertive" aria-atomic="true">
+            <h2 id="instruction"></h2>
+            <p id="target"></p>
+          </div>
+          <div class="dial" id="stepTime">
+            <strong id="countdown"></strong>
+            <span>sn kaldı</span>
+          </div>
+        </div>
+        <div class="driverInfo">
+          <div>Motor devri <strong id="driverRpm">—</strong> d/dk</div>
+          <span id="upcoming"></span>
+        </div>
+        <div class="driverFoot">
+          <span id="driverNote">Anormal ses veya ikazda gazı bırakın.</span>
+          <button class="danger" id="driverStop" autofocus>Testi durdur · Esc</button>
+        </div>
+      </div>
+    </dialog>
     <dialog id="confirm">
       <form method="dialog">
         <h2 id="confirmTitle"></h2>
@@ -245,6 +289,7 @@
           Gelişmiş tarama 0A, 1902FF, 1800FF00, 1081 / 1003 / 1001 ve 3E00
           kullanabilir. ECU’nun geçici teşhis oturumunu değiştirebilir.
         </p>
+        <p id="confirmMic" hidden></p>
         <div class="dialogbuttons">
           <button value="cancel">Vazgeç</button
           ><button class="primary" value="go">Başlat</button>

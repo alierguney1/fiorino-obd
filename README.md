@@ -1,24 +1,41 @@
 # Fiorino OBD
 
-Fiat Fiorino 1.3 Multijet için Mac üzerinde çalışan yerel bir OBD-II kayıt uygulaması. Mac, ELM327 uyumlu adaptörle konuşur. Mac ve iPhone aynı FastAPI sunucusuna bağlanır. Arayüz, sesli test yönergeleri ve kayıtlar Türkçedir.
+Fiat Fiorino 1.3 Multijet için Mac üzerinde çalışan yerel bir OBD-II kayıt uygulaması. Mac, ELM327 uyumlu adaptörden verileri okur ve sürücüye Türkçe yönergeler verir. Tek kişilik testte kilitli iPhone, Mac’in kablosuz mikrofonu olarak çalışır.
 
 **Hedef araç** 2009 Fiorino Euro 4, 199A2000, Magneti Marelli MJD 6F3. **Öncelikli adaptör** JFIND JF327 BLE. Bu kombinasyon fiziksel araçta henüz doğrulanmadı. Uygulama sahte ölçüm üretmez. Kaydedilen bir düşüşün mekanik nedenini tek başına belirlemez.
 
 ## Mac’te başlatma
 
-Python 3.11 veya daha yeni bir sürüm kurulu olmalı. Terminal’de proje klasörüne girin. Mac ve iPhone için tek komut yeterli.
+Python 3.11 veya daha yeni bir sürüm kurulu olmalı. Terminal’de proje klasörüne girin.
 
 ```bash
-bash start.command --lan
+bash start.command
 ```
 
-İlk çalıştırma internet üzerinden bağımlılıkları yerel bir sanal ortama kurar. Sonrasında Mac tarayıcısı açılır. Aynı güvenilir Wi-Fi ağındaki iPhone ile Terminal’deki QR kodu okutun. Yerel ağ erişimi istenirse izin verin. Sadece Mac kullanacaksanız `bash start.command` yeterli. Portu değiştirmek için `--port 8766`, otomatik pencereyi kapatmak için `--no-open` ekleyebilirsiniz.
+İlk çalıştırma internet üzerinden bağımlılıkları yerel bir sanal ortama kurar. Mac tarayıcısında Terminal’in verdiği `127.0.0.1` bağlantısı açılır. Portu değiştirmek için `--port 8766`, otomatik pencereyi kapatmak için `--no-open` ekleyebilirsiniz.
 
-- **JF327** için diğer OBD uygulamalarını kapatın. Mac'te Bluetooth'u açın. **BLE → Tara → JFIND JF327 → Bağlan ve kaydet** adımlarını izleyin. Mac'te Terminal veya Python için Bluetooth erişimi gerekebilir. BLE bağlantısını Mac yönetir. iPhone Safari yalnızca paneli açar.
+## Tek kişilik test
+
+Aracı açık havada, hareketsiz, el freni çekili ve vites boştayken test edin. Motor soğukken, mekanik vuruntu veya yağ basıncı uyarısı varken devir testini yapmayın. İkaz, anormal ses veya bağlantı kaybında gazı bırakın. Sürüş sırasında kullanmayın.
+
+1. **iPhone’u hazırlayın.** [Apple Süreklilik Kamerası](https://support.apple.com/tr-tr/102546) için uyumlu iPhone ve Mac’te aynı Apple Hesabı ve iki faktörlü doğrulama gerekir. Wi-Fi ile Bluetooth açık, Kişisel Erişim Noktası ve Mac’te internet paylaşımı kapalı olmalı. iPhone’da Ayarlar → Genel → AirPlay ve Süreklilik → Süreklilik Kamerası’nı açın.
+2. **Telefonu sabitleyin.** Kilitli iPhone’u Mac’e yakın, aracın yanında sağlam bir standa yatay yerleştirin. Mikrofonu açıkta bırakın. Telefonu sıcak veya titreşen kaputa, motor bölmesine ya da hareketli parçaların yanına koymayın. Telefonda Safari, QR kodu veya Ses Kayıtları gerekmez.
+3. **Mac’te bağlantıyı kurun.** Sürücü koltuğundan görebileceğiniz Mac’te **BLE → Tara → JFIND JF327 → Bağlan ve kaydet** adımlarını izleyin. Rölantide devir okunduğunu kontrol edin.
+4. **Sesi doğrulayın.** Güdümlü test kartında **Motor sesini kaydet** seçeneğini açın. Mac’te tarayıcıya mikrofon izni verin. Giriş listesinde iPhone’u ve hareket eden seviye çubuğunu kontrol edin. Gerekirse Mac’te **Sistem Ayarları → Ses → Giriş** bölümünden iPhone’u seçip uygulamada **Yenile**’ye basın. Bu sırada yalnızca seviye ölçülür. Seçili mikrofon hazır değilse sesli kayıtla test başlamaz.
+5. **Mac’ten başlatın.** **Güdümlü testi başlat** ile açılan onay penceresinde giriş adını kontrol edip **Başlat**’a basın. Mac ekranını açık, tarayıcıyı ön planda tutun. Büyük yazı o anki komutu, sayaç o adımın kalan saniyesini gösterir. “Sırada” satırı sonraki adımın önizlemesidir. İsterseniz testten önce **Mac’ten sesli yönerge** seçeneğini kapatabilirsiniz. Konuşma desteği tarayıcıya bağlıdır.
+6. **Kaydı alın.** Test sonunda ses otomatik durur. **Panele dön** ile `audio_1.*` gibi bir dosyanın oturuma eklendiğini kontrol edin. **Kaydı bitir ve ayır** ve ardından ses dahil tüm dosyalar için **AI paketini indir** düğmesini kullanın. Tekrar sesli kayıt için **Yenile**’ye basın.
+
+**Esc** veya **Testi durdur** ölçümü keser. Uygulama gaz pedalına müdahale etmez. Mikrofon ya da telemetri kesilirse gazı bırakın. Uygulama testi durdurmayı dener ve kısmi ses kaydı oluşabilir. Yükleme başarısız olursa oluşmuş kaydı sayfadan ayrılmadan **Ses kaydını Mac’e indir** bağlantısıyla saklayabilirsiniz.
+
+## Adaptörler ve isteğe bağlı ağ erişimi
+
+- **JF327** için diğer OBD uygulamalarını kapatın. Mac’te Terminal veya Python için Bluetooth erişimi gerekebilir. BLE bağlantısını Mac yönetir.
 - **Klasik Bluetooth** için adaptörü macOS ile eşleştirin. Seri port sekmesinde cihazın `/dev/cu.*` bağlantısını seçin. Başlatma 38400 baud ile başarısız olursa 115200 denenir.
 - **Wi-Fi adaptörü** için Mac'i adaptör ağına bağlayın. Hedef `192.168.0.10:35000`. Bazı adaptörler ağdaki cihazların birbirine erişimini engeller. Böyle bir ağda Mac panelini kullanın.
 
-`--lan` tüm IPv4 arabirimlerinde HTTP açar. QR kodu, her başlatmada yenilenen erişim anahtarını taşır. Kodu ve Terminal ekranını paylaşmayın. Bağlantı şifrelenmez. Ortak ağlarda kullanmayın, internete port açmayın. Yanlış ağ arabirimi seçilirse Terminal’deki Mac bağlantısında yalnızca 127.0.0.1 yerine Mac’in yerel Wi-Fi IPv4 adresini yazın. Adresteki # işareti ve devamı korunmalı.
+İkinci bir cihazdan telemetriye bakmak için isteğe bağlı olarak `bash start.command --lan` çalıştırıp aynı güvenilir Wi-Fi ağında QR kodunu okutun. Ağ paneli sesli veya görsel gaz komutu vermez. Güdümlü testi Mac’ten başlatın. Ağ panelinden de testi durdurabilirsiniz.
+
+`--lan` tüm IPv4 arabirimlerinde HTTP açar. QR kodu, her başlatmada yenilenen erişim anahtarını taşır. Kodu ve Terminal ekranını paylaşmayın. Bağlantı şifrelenmez. Ortak ağlarda kullanmayın, internete port açmayın. Yanlış ağ arabirimi seçilirse ikinci cihaz için bağlantıdaki 127.0.0.1 yerine Mac’in yerel Wi-Fi IPv4 adresini yazın. Adresteki # işareti ve devamı korunmalı.
 
 ## İlk ölçüm
 
@@ -70,8 +87,8 @@ Tüm taşıma türleri `fiorino/protocol.py` içindeki kesin komut listesini kul
 | `fiorino_obd_session.json` | Tam kayıt |
 | `audio_N.*` | Eklenen ses kayıtları |
 
-- **Mac’te mikrofon** Güdümlü testten önce **Motor sesini kaydet** seçeneğini işaretleyin. Kayıt test onayıyla başlar, test bitince durur ve oturuma eklenir. Başlangıç anı oturum saatine göre saklanır. Raporda her fazın ses dosyasındaki saniyesi yazılır. Hizalama Mac saatiyle yapılır ve yaklaşık 100–200 ms hassasiyettedir. Test başlamazsa kayıt atılır.
-- **iPhone** Safari, HTTP üzerinden mikrofon açmaz. Testten önce Ses Kayıtları uygulamasında kaydı başlatın. Telefonu motor bölmesine yakın ve güvenli bir yere koyun. Bitince kaydı Dosyalar’a kaydedin ve **Ses dosyası ekle** ile yükleyin. Dosya Mac’e AirDrop ile de aktarılabilir.
+- **Mac’ten otomatik kayıt** için iPhone veya başka bir mikrofon seçebilirsiniz. Kayıt test onayıyla başlar, test bitince durur ve oturuma eklenir. Başlangıç anı Mac’in oturum saatiyle saklanır. Kablosuz ses ve tarayıcı gecikmesi nedeniyle rapordaki faz zamanları yaklaşıktır. Test başlamazsa ses atılır. Mikrofonun adı ve cihaz kimliği rapora eklenmez.
+- **Süreklilik kullanılamıyorsa** iPhone’da Ses Kayıtları ile testten önce kaydı başlatın. Yönergeleri Mac’te izleyin. Bitince dosyayı AirDrop ile Mac’e aktarın ve **Ses dosyası ekle** ile yükleyin.
 - **Otomatik hizalama** Yüklenen dosya tarayıcıda çözülür. 100 ms’lik ses seviyesi eğrisi çıkarılır ve oturumun devir eğrisiyle her olası kaydırmada karşılaştırılır. Motor sesi devirle yükseldiği için en yüksek korelasyonu veren kaydırma başlangıç anıdır. Kaydın en az %60’ı oturumla örtüşmelidir. Korelasyon 0,35 altında kalırsa başlangıç boş bırakılır. Gaz verilen bir güdümlü test içeren kayıtlar en iyi sonucu verir. Sentetik denemelerde hata 0,1 sn civarındaydı. Gerçek kayıtta rüzgâr, konuşma ve fan sesi sonucu bozabilir. Raporda `r` değeri ve sesli yönergeler doğrulama için yer alır.
 - Bir oturuma en fazla altı ses dosyası eklenir. Dosya başına sınır 60 MB’dir. Desteklenen biçimler m4a, mp3, wav, aac, webm, ogg, mp4 ve mov.
 - Rapor teşhis koymaz. Soğuk motor, düşük örnekleme hızı ve okunamayan kanallar gibi ölçüm sınırlarını açıkça yazar. VIN’in seri numarası kısmı raporda gizlenir. Tam kayıt JSON dosyası VIN içerebilir.
@@ -91,9 +108,10 @@ Mac’te `~/FiorinoOBD/sessions/<oturum>/` altında test, tarama ve bağlantı s
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/python -m unittest discover -s tests -v
+node --test tests/*.test.js
 ```
 
-Testler komut izinlerini, protokol çözümünü, zaman sınırlarını, bağlantısız API erişimini ve dışa aktarmayı kontrol eder. ECU simülatörü yoktur. Protokol testlerindeki sabit bayt dizileri yalnızca ayrıştırıcı kontrolleridir.
+Python testleri komut izinlerini, protokol çözümünü, zaman sınırlarını, bağlantısız API erişimini ve dışa aktarmayı kontrol eder. Node.js yalnızca arayüz testleri için gerekir. ECU simülatörü yoktur. Protokol testlerindeki sabit bayt dizileri yalnızca ayrıştırıcı kontrolleridir. iPhone mikrofonu ve adaptörle uçtan uca doğrulama için fiziksel cihazlar gerekir.
 
 ## Teknik kaynaklar
 

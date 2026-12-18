@@ -37,7 +37,10 @@ class Disconnected(unittest.TestCase):
         self.key = {"X-Fiorino-Key": "test-only"}
 
     def test_index_and_scripts(self):
-        for path in ("/", "/static/app.js", "/static/style.css"):
+        for path in (
+            "/", "/static/app.js", "/static/driver.js", "/static/microphone.js",
+            "/static/style.css",
+        ):
             r = self.client.get(path)
             self.assertEqual(r.status_code, 200)
             self.assertNotIn("test-only", r.text)
@@ -87,10 +90,15 @@ class Disconnected(unittest.TestCase):
 
     def test_socket(self):
         with self.client.websocket_connect("/ws", subprotocols=["fiorino", "test-only"]) as ws:
-            self.assertEqual(len(ws.receive_json()["phases"]), 6)
+            header = ws.receive_json()
+            self.assertEqual(len(header["phases"]), 6)
+            self.assertEqual(header["duration_ms"], analysis.DURATION)
             data = ws.receive_json()
             self.assertEqual(data["points"], [])
             self.assertFalse(data["advanced"])
+            self.assertFalse(data["aborting"])
+            self.assertIsNone(data["last_rpm_ms"])
+            self.assertIsNone(data["test_status"])
             for entry in data["latest"].values():
                 self.assertIsNone(entry["value"])
                 self.assertIsNone(entry["raw_response"])

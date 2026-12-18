@@ -78,6 +78,7 @@ def rates(rows):
 class Recorder:
     def __init__(self):
         self.discovery = Discovery()
+        self.save_lock = asyncio.Lock()
         self.job = None
         self.scanning = False
         self.state = "offline"
@@ -355,11 +356,15 @@ class Recorder:
         self.clips.append(dict(file=name, content=content))
         self.data["audio"].append(info)
         self.event(f"Ses kaydı eklendi · {name}")
+        session = self.meta["session_id"]
         try:
-            await asyncio.to_thread(exports.save_audio, self.meta["session_id"], name, content)
+            await asyncio.to_thread(exports.save_audio, session, name, content)
         except Exception as exc:
-            self.event("Ses dosyası diske yazılamadı. " + str(exc))
-        if self.state == "offline":
+            if session == self.meta["session_id"]:
+                self.event("Ses dosyası diske yazılamadı. " + str(exc))
+        # MediaRecorder finishes after end_test. Persist the new timing metadata
+        # even if the driver keeps logging live samples after the test.
+        if session == self.meta["session_id"]:
             await self.persist()
         return info
 
@@ -382,11 +387,13 @@ class Recorder:
         return top
 
     async def persist(self):
-        try:
-            await asyncio.to_thread(exports.save, self.export())
-        except Exception as exc:
-            self.error = "Yerel kayıt yazılamadı. Tarayıcıdan indirin. " + str(exc)
-            self.event(self.error)
+        # Audio uploads and OBD callbacks write the same temporary filenames.
+        async with self.save_lock:
+            try:
+                await asyncio.to_thread(exports.save, self.export())
+            except Exception as exc:
+                self.error = "Yerel kayıt yazılamadı. Tarayıcıdan indirin. " + str(exc)
+                self.event(self.error)
 
     async def run(self, mode, device):
         try:
@@ -466,6 +473,11 @@ class Recorder:
         return dict(
             state=self.state,
             stopping=self.stopping,
+            aborting=self.abort,
+            last_rpm_ms=self.last_rpm_ms,
+            test_status=self.data["guided_tests"][-1]["status"]
+            if self.data["guided_tests"]
+            else None,
             error=self.error,
             meta=self.meta,
             elapsed=elapsed,

@@ -162,6 +162,31 @@ class Upload(unittest.TestCase):
             summary = json.loads(z.read("ai_summary.json"))
             self.assertEqual(summary["audio"][0]["original_name"], "Kayit.m4a")
 
+    def test_mic_clip_stays_with_its_session_and_is_saved_while_live(self):
+        rec = self.app.state.recorder
+        rec.state = "live"
+        rec.meta["started_at"] = "2026-12-18T10:00:00.000+03:00"
+        session_id = rec.meta["session_id"]
+        with (
+            mock.patch.object(exports, "save_audio") as saved,
+            mock.patch.object(exports, "save") as persist,
+        ):
+            late = self.post("source=mic&session_id=old-session&start_ms=0")
+            self.assertEqual(late.status_code, 409)
+            saved.assert_not_called()
+            self.assertFalse(rec.clips)
+            result = self.post(f"source=mic&session_id={session_id}&start_ms=0")
+            self.assertEqual(result.status_code, 200)
+            saved.assert_called_once_with(session_id, "audio_1.m4a", self.body)
+            persist.assert_called_once()
+            self.assertEqual(persist.call_args.args[0]["audio"], [result.json()])
+        packet = self.client.get("/api/export/ai", headers=self.key)
+        with zipfile.ZipFile(io.BytesIO(packet.content)) as z:
+            self.assertEqual(z.read("audio_1.m4a"), self.body)
+            clip = json.loads(z.read("ai_summary.json"))["audio"][0]
+            self.assertEqual(clip["start_ms"], 0)
+            self.assertEqual(clip["sync"], {"method": "mac_clock"})
+
     def test_rpm_series_and_sync(self):
         rec = self.app.state.recorder
         rec.meta["started_at"] = "2026-12-18T10:00:00.000+03:00"

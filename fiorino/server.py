@@ -106,6 +106,7 @@ def create_app(key):
     async def audio(
         request: Request,
         source: Literal["mic", "file"],
+        session_id: str | None = Query(default=None, max_length=64),
         start_ms: int | None = None,
         sync_r: float | None = Query(default=None, ge=-1, le=1),
         name: str = Query(default="", max_length=200),
@@ -120,6 +121,8 @@ def create_app(key):
                 raise HTTPException(413, "Ses dosyası 60 MB sınırını aşıyor.")
         if len(body) < 512:
             raise HTTPException(400, "Ses kaydı boş görünüyor.")
+        if session_id is not None and session_id != recorder.meta["session_id"]:
+            raise HTTPException(409, "Oturum değişti. Ses yeni oturuma eklenmedi.")
         try:
             return await recorder.add_audio(
                 bytes(body),
@@ -167,7 +170,9 @@ def create_app(key):
         cursor = 0
         session = None
         try:
-            await socket.send_json({"phases": analysis.PHASES})
+            await socket.send_json(
+                {"phases": analysis.PHASES, "duration_ms": analysis.DURATION}
+            )
             while True:
                 if session != recorder.meta["session_id"]:
                     session = recorder.meta["session_id"]
