@@ -162,6 +162,25 @@ class Upload(unittest.TestCase):
             summary = json.loads(z.read("ai_summary.json"))
             self.assertEqual(summary["audio"][0]["original_name"], "Kayit.m4a")
 
+    def test_rpm_series_and_sync(self):
+        rec = self.app.state.recorder
+        rec.meta["started_at"] = "2026-12-18T10:00:00.000+03:00"
+        rec.start_ns -= 60 * 10**9
+        rec.data["telemetry"] = [
+            dict(raw={"rpm": dict(t_ms=t, value=800 + t / 100)}) for t in (1230, 1290, 1540)
+        ] + [dict(raw={"rpm": dict(t_ms=1600, value=None)})]
+        r = self.client.get("/api/rpm", headers=self.key).json()
+        self.assertEqual(r, dict(bin_ms=100, start_ms=1200, values=[812.9, None, None, 815.4]))
+        with mock.patch.object(exports, "save_audio"), mock.patch.object(exports, "save"):
+            info = self.post("source=file&start_ms=-4000&sync_r=0.81").json()
+            self.assertEqual(info["start_ms"], -4000)
+            self.assertEqual(info["sync"], dict(method="loudness_rpm_correlation", r=0.81))
+            # Without a correlation a file has no trusted start.
+            self.assertIsNone(self.post("source=file&start_ms=100").json()["start_ms"])
+            mic = self.post("source=mic&start_ms=100", "audio/webm;codecs=opus").json()
+            self.assertEqual((mic["start_ms"], mic["sync"]), (100, dict(method="mac_clock")))
+            self.assertEqual(self.post("source=file&sync_r=2").status_code, 422)
+
 
 if __name__ == "__main__":
     unittest.main()

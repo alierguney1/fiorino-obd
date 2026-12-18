@@ -408,11 +408,17 @@ def markdown(s):
     if not s["audio"]:
         out.append("Ses kaydı yok.")
     for a in s["audio"]:
-        start = (
-            f"oturum saatinde {a['start_ms']} ms'de başladı"
-            if a.get("start_ms") is not None
-            else "başlangıç zamanı bilinmiyor; sesli yönergelerle hizalayın"
-        )
+        sync = a.get("sync") or {}
+        if a.get("start_ms") is None:
+            start = "başlangıç zamanı bilinmiyor; sesli yönergelerle hizalayın"
+        elif sync.get("method") == "loudness_rpm_correlation":
+            start = (
+                f"oturum saatinde {a['start_ms']} ms'de başladı; ses yüksekliği ile devir "
+                f"eğrisi eşleştirilerek hizalandı (r={sync.get('r')}, ±0,1–0,3 sn). "
+                "Sesli yönergelerle doğrulayın"
+            )
+        else:
+            start = f"oturum saatinde {a['start_ms']} ms'de başladı; Mac saatiyle hizalı"
         out.append(f"- `{a['file']}` · {a['source']} · {a['mime']} · {start}")
         for t in a["tests"]:
             marks = ", ".join(f"{p['phase']} {fmt(p['audio_s'])} sn" for p in t["phases"])

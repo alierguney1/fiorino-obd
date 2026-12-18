@@ -107,6 +107,7 @@ def create_app(key):
         request: Request,
         source: Literal["mic", "file"],
         start_ms: int | None = None,
+        sync_r: float | None = Query(default=None, ge=-1, le=1),
         name: str = Query(default="", max_length=200),
     ):
         declared = request.headers.get("content-length")
@@ -124,11 +125,20 @@ def create_app(key):
                 bytes(body),
                 request.headers.get("content-type", ""),
                 source,
-                start_ms if source == "mic" else None,
+                start_ms if source == "mic" or sync_r is not None else None,
                 name,
+                dict(method="mac_clock")
+                if source == "mic"
+                else dict(method="loudness_rpm_correlation", r=sync_r)
+                if sync_r is not None
+                else None,
             )
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/api/rpm")
+    async def rpm():
+        return recorder.rpm_series()
 
     @app.get("/api/export/{kind}")
     async def export(kind: Literal["json", "csv", "zip", "ai"]):

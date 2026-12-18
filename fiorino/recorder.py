@@ -315,7 +315,22 @@ class Recorder:
         if not plan:
             await asyncio.sleep(0.02)
 
-    async def add_audio(self, content, mime, source, start_ms, original):
+    def rpm_series(self, bin_ms=100):
+        bins = {}
+        for row in self.data["telemetry"]:
+            item = row["raw"].get("rpm")
+            if item and item["value"] is not None:
+                bins[item["t_ms"] // bin_ms] = item["value"]
+        if not bins:
+            return dict(bin_ms=bin_ms, start_ms=0, values=[])
+        lo, hi = min(bins), max(bins)
+        return dict(
+            bin_ms=bin_ms,
+            start_ms=lo * bin_ms,
+            values=[bins.get(i) for i in range(lo, hi + 1)],
+        )
+
+    async def add_audio(self, content, mime, source, start_ms, original, sync=None):
         mime = mime.split(";")[0].strip().lower()
         if mime not in AUDIO_TYPES:
             raise ValueError("Desteklenmeyen ses biçimi. m4a, mp3, wav, webm veya ogg seçin.")
@@ -323,8 +338,9 @@ class Recorder:
             raise ValueError("Önce bir kayıt oturumu açın.")
         if len(self.clips) >= MAX_CLIPS:
             raise ValueError("Bu oturuma en fazla altı ses kaydı eklenebilir.")
-        if start_ms is not None and not 0 <= start_ms <= self.clock() + 1000:
-            start_ms = None
+        # A phone recording may start before the adapter connects.
+        if start_ms is not None and not -3_600_000 <= start_ms <= self.clock() + 1000:
+            start_ms = sync = None
         name = f"audio_{len(self.clips) + 1}.{AUDIO_TYPES[mime]}"
         info = dict(
             file=name,
@@ -332,6 +348,7 @@ class Recorder:
             mime=mime,
             bytes=len(content),
             start_ms=start_ms,
+            sync=sync if start_ms is not None else None,
             original_name=original[:120] if original else None,
             added_ms=self.clock(),
         )

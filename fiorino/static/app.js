@@ -340,13 +340,31 @@ $("audioFile").onchange = async () => {
   const ext = file.name.split(".").pop().toLowerCase();
   busy = true;
   controls();
+  write("audioNote", file.name + " devir verisiyle eşleştiriliyor…");
+  let match = null;
+  try {
+    const series = await (await api("rpm")).json();
+    match = align(await envelope(file), series);
+  } catch {
+    match = null;
+  }
   write("audioNote", file.name + " yükleniyor…");
   try {
     const info = await upload(file, file.type || audioTypes[ext] || "", {
       source: "file",
       name: file.name,
+      ...(match && { start_ms: match.start_ms, sync_r: match.r }),
     });
-    write("audioNote", file.name + " oturuma " + info.file + " olarak eklendi.");
+    write(
+      "audioNote",
+      file.name +
+        " oturuma " +
+        info.file +
+        " olarak eklendi. " +
+        (info.start_ms != null
+          ? "Ses devir verisiyle otomatik hizalandı · r " + tr(info.sync.r, 2) + "."
+          : "Otomatik hizalama yapılamadı. Sesli yönergeler zaman işareti olarak kullanılabilir."),
+    );
   } catch (err) {
     write("audioNote", "");
     notice(err.message);
