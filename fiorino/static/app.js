@@ -47,7 +47,9 @@ let mode = "ble",
   online = false,
   ws,
   attempts = 0,
-  zoom = false;
+  zoom = false,
+  packetAt = 0,
+  rec = null;
 const tr = (n, d = 2) =>
   n == null ? "null" : n.toLocaleString("tr-TR", { maximumFractionDigits: d });
 const duration = (ms) =>
@@ -130,7 +132,10 @@ function controls() {
     state === "snapshot" ? "Taramayı durdur" : "Derin taramayı başlat",
   );
   $("advanced").disabled = !online || state !== "live";
-  $("bundle").disabled = $("more").disabled = !online;
+  $("bundle").disabled = $("more").disabled = $("aiExport").disabled = !online;
+  $("attach").disabled =
+    !online || busy || !packet?.meta.started_at || packet?.audio >= 6;
+  $("record").disabled = !micReady || state === "guided";
 }
 function choose(m) {
   mode = m;
@@ -235,6 +240,140 @@ function speak(text) {
 $("voice").onchange = () => {
   if (!$("voice").checked) window.speechSynthesis?.cancel();
 };
+const micReady = !!(
+  window.isSecureContext &&
+  navigator.mediaDevices?.getUserMedia &&
+  window.MediaRecorder
+);
+const audioTypes = {
+  m4a: "audio/mp4",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  aac: "audio/aac",
+  webm: "audio/webm",
+  ogg: "audio/ogg",
+};
+if (!micReady) {
+  $("record").disabled = true;
+  write(
+    "audioNote",
+    "Bu tarayıcı mikrofonu açamıyor. iPhone HTTP bağlantısında bu normaldir. " +
+      "Testten önce Ses Kayıtları uygulamasında kaydı başlatın. Bitince dosyayı " +
+      "Dosyalar’a kaydedip Ses dosyası ekle ile yükleyin. Sesli yönergeler " +
+      "kayıtta zaman işareti olarak duyulur.",
+  );
+}
+const serverNow = () =>
+  packet ? Math.round(packet.clock + performance.now() - packetAt) : null;
+async function upload(body, type, query) {
+  const r = await fetch("/api/audio?" + new URLSearchParams(query), {
+    method: "POST",
+    headers: { "X-Fiorino-Key": secret, "Content-Type": type },
+    body,
+  });
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({}));
+    throw Error(
+      typeof e.detail === "string" ? e.detail : "Ses kaydı yüklenemedi.",
+    );
+  }
+  return r.json();
+}
+async function startRecording() {
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+      },
+    });
+  } catch {
+    notice("Mikrofon izni alınamadı. Test ses kaydı olmadan sürecek.");
+    return;
+  }
+  const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find(
+    (t) => MediaRecorder.isTypeSupported(t),
+  );
+  const media = new MediaRecorder(stream, type ? { mimeType: type } : {});
+  const clip = { media, chunks: [], start: null, ran: false };
+  media.ondataavailable = (e) => e.data.size && clip.chunks.push(e.data);
+  media.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    if (rec === clip) rec = null;
+    if (!clip.ran) return;
+    const blob = new Blob(clip.chunks, { type: media.mimeType || type });
+    try {
+      const info = await upload(blob, blob.type, {
+        source: "mic",
+        ...(clip.start != null && { start_ms: clip.start }),
+      });
+      write("audioNote", info.file + " oturuma eklendi.");
+    } catch (err) {
+      notice(err.message);
+    }
+  };
+  await new Promise((done) => {
+    media.onstart = () => {
+      clip.start = serverNow();
+      done();
+    };
+    media.start(1000);
+  });
+  rec = clip;
+  write("audioNote", "Motor sesi kaydediliyor…");
+}
+function stopRecording() {
+  const clip = rec;
+  if (!clip || clip.stopping) return;
+  clip.stopping = true;
+  setTimeout(() => clip.media.state !== "inactive" && clip.media.stop(), 1500);
+}
+$("attach").onclick = () => $("audioFile").click();
+$("audioFile").onchange = async () => {
+  const file = $("audioFile").files[0];
+  $("audioFile").value = "";
+  if (!file) return;
+  const ext = file.name.split(".").pop().toLowerCase();
+  busy = true;
+  controls();
+  write("audioNote", file.name + " devir verisiyle eşleştiriliyor…");
+  let match = null;
+  try {
+    const series = await (await api("rpm")).json();
+    match = align(await envelope(file), series);
+  } catch {
+    match = null;
+  }
+  write("audioNote", file.name + " yükleniyor…");
+  try {
+    const info = await upload(file, file.type || audioTypes[ext] || "", {
+      source: "file",
+      name: file.name,
+      ...(match && { start_ms: match.start_ms, sync_r: match.r }),
+    });
+    write(
+      "audioNote",
+      file.name +
+        " oturuma " +
+        info.file +
+        " olarak eklendi. " +
+        (info.start_ms != null
+          ? "Ses devir verisiyle otomatik hizalandı · r " + tr(info.sync.r, 2) + "."
+          : "Otomatik hizalama yapılamadı. Sesli yönergeler zaman işareti olarak kullanılabilir."),
+    );
+  } catch (err) {
+    write("audioNote", "");
+    notice(err.message);
+  } finally {
+    busy = false;
+    controls();
+  }
+};
+$("aiExport").onclick = () => download("ai");
 function run(kind) {
   if (packet.state === kind) {
     action("cancel");
@@ -252,8 +391,14 @@ function run(kind) {
   const dialog = $("confirm");
   dialog.returnValue = "";
   $("warning").hidden = !advanced;
-  dialog.onclose = () => {
+  dialog.onclose = async () => {
     if (dialog.returnValue !== "go") return;
+    if (kind === "guided" && $("record").checked && micReady && !rec) {
+      await startRecording();
+      const clip = rec;
+      // Release the microphone if the test never starts.
+      setTimeout(() => clip && !clip.seen && clip === rec && stopRecording(), 8000);
+    }
     if (kind === "guided" && $("voice").checked) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) {
@@ -297,7 +442,8 @@ async function download(ext) {
     const blob = await (await api("export/" + ext)).blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "fiorino_obd_session." + ext;
+    a.download =
+      ext === "ai" ? "fiorino_ai_paketi.zip" : "fiorino_obd_session." + ext;
     document.body.append(a);
     a.click();
     a.remove();
@@ -453,6 +599,11 @@ new ResizeObserver(draw).observe($("canvas"));
 function guide(d) {
   const running = d.state === "guided",
     scanning = d.state === "snapshot";
+  if (rec) {
+    if (running) rec.seen = true;
+    if (running && d.phase !== "live") rec.ran = true;
+    if (!running && rec.seen) stopRecording();
+  }
   $("wizard").classList.toggle("active", running);
   const current = phases.findIndex((p) => p[1] === d.phase);
   const label =
@@ -538,6 +689,7 @@ function render(d) {
     points = [];
   if (d.error !== packet?.error) notice(d.error);
   packet = d;
+  packetAt = performance.now();
   points.push(...d.points);
   points = points.filter((p) =>
     Object.values(p).some((t) => t[0] >= d.clock - 61000),
