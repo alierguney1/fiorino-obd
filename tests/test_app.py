@@ -39,6 +39,7 @@ class Disconnected(unittest.TestCase):
     def test_index_and_scripts(self):
         for path in (
             "/", "/static/app.js", "/static/driver.js", "/static/microphone.js",
+            "/static/setup.js",
             "/static/style.css",
         ):
             r = self.client.get(path)

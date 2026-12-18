@@ -147,7 +147,6 @@ header {
   background: #18ac7d;
 }
 .exports {
-  margin-left: auto;
   position: relative;
   gap: 0;
 }
@@ -218,12 +217,6 @@ strong,
 pre,
 h2 small {
   font-variant-numeric: tabular-nums;
-}
-.top,
-.lower {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 355px;
-  gap: 18px;
 }
 .card,
 .chart {
@@ -474,9 +467,6 @@ input {
   color: var(--muted);
   font-size: 12px;
 }
-.lower {
-  grid-template-columns: 1fr 1fr;
-}
 .module {
   display: flex;
   flex-direction: column;
@@ -500,18 +490,6 @@ input {
 }
 .phases span.active {
   background: var(--green);
-}
-.module.active {
-  border-color: #49a990;
-}
-.active #guide {
-  font-size: 20px;
-  font-weight: 600;
-  color: #105e48;
-}
-.active #remaining {
-  font-size: 20px;
-  color: var(--green);
 }
 progress {
   width: 100%;
@@ -579,9 +557,6 @@ dialog p {
   display: none !important;
 }
 @media (max-width: 970px) {
-  .top {
-    grid-template-columns: minmax(0, 1fr) 306px;
-  }
   .wrap {
     width: 95%;
   }
@@ -601,35 +576,10 @@ dialog p {
   .legend {
     gap: 12px;
   }
-  .top,
-  .lower {
-    gap: 12px;
-  }
 }
 @media (max-width: 790px) {
-  .top,
-  .lower {
-    grid-template-columns: 1fr;
-  }
   .chart {
     min-height: 350px;
-  }
-  .connect {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-  }
-  .connect .tabs {
-    margin: 0;
-  }
-  .connect > * {
-    min-width: 0;
-  }
-  .connect .devices {
-    grid-column: 2;
-  }
-  .connect .protection {
-    grid-column: 2;
   }
   .sensors {
     grid-template-columns: repeat(3, 1fr);
@@ -668,11 +618,6 @@ dialog p {
     width: 30px;
     height: 29px;
     margin-right: 3px;
-  }
-  #bundle {
-    font-size: 0;
-    gap: 0;
-    padding: 0 11px;
   }
   #more {
     padding: 0 9px 5px;
@@ -734,16 +679,6 @@ dialog p {
   }
   #empty {
     font-size: 12px;
-  }
-  .connect {
-    display: flex;
-    align-items: stretch;
-  }
-  .connect .tabs {
-    margin: 4px 0;
-  }
-  .connect #deviceNote {
-    min-height: 0;
   }
   .card {
     border-radius: 15px;
@@ -822,29 +757,393 @@ dialog p {
   margin-top: 16px;
 }
 
-#macOptions, #micSetup {
-  display: grid;
-  gap: 9px;
+/* Guided setup */
+.headerActions,
+.stepActions,
+.tryRow,
+.levelRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
-#micSetup {
-  padding: 14px;
-  border-radius: 12px;
-  background: #f2f6f7;
+.headerActions {
+  margin-left: auto;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+}
+#inputBadge {
+  max-width: min(33vw, 320px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workflow {
+  display: grid;
+  grid-template-columns: minmax(225px, 26%) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(16px, 3vw, 40px);
+}
+#networkHint {
+  margin-bottom: 16px;
+}
+#steps {
+  display: grid;
+  gap: 7px;
+  scroll-margin-top: 20px;
+}
+#steps button {
+  padding: 18px;
+  gap: 14px;
+  justify-content: start;
+  background: transparent;
+  text-align: left;
+  font-size: 16px;
+  border: none;
+  border-radius: 14px;
+}
+#steps b {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid #c6d3da;
+  border-radius: 50%;
+  font-size: 15px;
+  color: var(--muted);
+}
+#steps small {
+  display: block;
+  margin-top: 2px;
+  font-weight: 450;
+  font-size: 13px;
+  color: var(--muted);
+}
+#steps [aria-current="step"] {
+  background: #102637;
+  color: white;
+}
+#steps [aria-current="step"] b {
+  color: #102637;
+  background: var(--mint);
+  border-color: transparent;
+}
+#steps [aria-current="step"] small {
+  color: #c1d4dd;
+}
+#steps button:not([aria-current]):hover {
+  background: #e6edef;
+}
+.workpane {
+  padding: clamp(20px, 3vw, 38px);
+}
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   min-width: 0;
 }
-#micSetup select, #micSetup meter {
+.stage > h2 {
+  font-size: clamp(21px, 2vw, 28px);
+  line-height: 1.25;
+  letter-spacing: -0.6px;
+}
+.stage > h2:focus {
+  outline: none;
+}
+.stage > h2 + p {
+  margin-top: -7px;
+}
+.stage p,
+.stage label,
+.stage button,
+.stage summary {
+  font-size: 15px;
+}
+.stage button,
+.stage select {
+  min-height: 44px;
+}
+.stage .primary {
+  padding: 0 22px;
+}
+button.quiet {
+  background: none;
+  border: none;
+  color: var(--green);
+  padding: 0 4px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#soundModes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 3px 0;
+}
+#soundModes button {
+  min-height: 60px;
+  padding: 8px;
+  border-radius: 12px;
+}
+#soundModes [aria-pressed="true"] {
+  color: #0b614c;
+  background: #e9f8f2;
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+.prep,
+.readiness,
+#micSetup,
+.safety {
+  background: #f4f7f8;
+  border-radius: 13px;
+  padding: 18px 20px;
+  line-height: 1.55;
+}
+.prep ol {
+  padding-left: 21px;
+  margin: 7px 0 0;
+}
+.prep li {
+  padding: 3px 0 3px 3px;
+}
+.prep li::marker {
+  color: var(--green);
+  font-weight: 650;
+}
+#micSetup,
+#listen,
+.help {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#micPicker .devices {
+  margin-top: 6px;
+}
+#micSetup select {
   width: 100%;
 }
-#micSetup p {
-  font-size: 13px;
+#micSetup p,
+#micHelp p,
+.stage .safety {
+  font-size: 14px;
 }
-#micStatus, #confirmMic, #clipStatus, #saveClip {
+#micHelp {
+  margin: 0;
+}
+#micHelp summary,
+#liveValue {
+  color: var(--green);
+}
+#micHelp summary {
+  font-weight: 550;
+}
+.help {
+  margin-top: 12px;
+  border-left: 3px solid #a1d9c4;
+  padding-left: 16px;
+  justify-items: start;
+}
+.levelRow {
+  font-size: 14px;
+}
+#micLevel {
+  height: 18px;
+  flex: 1;
+  min-width: 100px;
+}
+#playSample {
+  height: 42px;
+  max-width: 100%;
+  width: 230px;
+}
+#sampleStatus:empty,
+#testHint:empty {
+  display: none;
+}
+#micStatus,
+#confirmMic,
+#clipStatus,
+#saveClip {
   color: var(--green);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-#micStatus.error, #clipStatus.error {
+#clipStatus {
+  margin-top: 12px;
+}
+#micStatus.error,
+#clipStatus.error,
+#micLimit {
   color: #a4432c;
+}
+.stepActions {
+  gap: 8px 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 4px;
+}
+.readiness > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.readiness > div + div {
+  border-top: 1px solid var(--line);
+}
+.safety {
+  background: #fff5e6;
+  color: #794010;
+}
+#results h2,
+#aiCard h3 {
+  margin: 0;
+  font-size: 18px;
+}
+#aiCard,
+#results {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin: 0;
+}
+.extra {
+  margin-top: 14px;
+  padding: 18px 24px;
+}
+.extra > summary {
+  font-size: 16px;
+}
+.extra[open] > summary {
+  margin-bottom: 18px;
+}
+#liveValue {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+.sensors {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+#formats {
+  top: auto;
+  bottom: 110%;
+}
+#formats button {
+  font-size: 14px;
+}
+@media (max-width: 790px) {
+  .workflow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #steps {
+    display: flex;
+    gap: 4px;
+  }
+  #steps button {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 2px;
+    font-size: 12px;
+    text-align: center;
+    flex-direction: column;
+    justify-content: start;
+    gap: 5px;
+  }
+  #steps b {
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
+  }
+  #steps small {
+    display: none;
+  }
+  #soundModes {
+    gap: 6px;
+  }
+  #soundModes button {
+    flex-direction: column;
+    font-size: 13px;
+    gap: 5px;
+    padding: 10px 4px;
+  }
+  .headerActions {
+    gap: 6px;
+  }
+  .nav {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 12px 0;
+  }
+  #inputBadge {
+    max-width: 48vw;
+  }
+  .stepActions button,
+  .aibuttons > button {
+    width: 100%;
+  }
+  .stepActions {
+    gap: 5px;
+  }
+  .extra {
+    padding: 16px;
+  }
+  .readiness > div {
+    grid-template-columns: 1fr auto;
+    gap: 2px;
+    padding: 6px 0;
+  }
+  .readiness button {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .readiness span {
+    grid-column: 1;
+    font-size: 14px;
+  }
+}
+@media (max-width: 500px) {
+  .workpane {
+    padding: 17px;
+  }
+  .prep,
+  .readiness,
+  #micSetup,
+  .safety {
+    padding: 13px;
+  }
+  .stage .tabs button {
+    font-size: 13px;
+  }
+  #micPicker .devices {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #micPicker select {
+    flex: auto;
+  }
+  .stage .devices select {
+    font-size: 16px;
+  }
+  .tryRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #playSample {
+    width: 100%;
+  }
+  .extra > summary {
+    font-size: 14px;
+  }
+  .headerActions:has(#inputBadge[hidden]):has(#disconnect[hidden]) {
+    display: none;
+  }
 }
 
 /* The Mac fills the viewport without requiring a browser fullscreen gesture. */
@@ -876,7 +1175,10 @@ dialog p {
   flex-direction: column;
   gap: clamp(12px, 3vh, 36px);
 }
-.driverHead, .driverInfo, .driverFoot, .cue {
+.driverHead,
+.driverInfo,
+.driverFoot,
+.cue {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -926,7 +1228,8 @@ dialog p {
   font-size: clamp(18px, 2vw, 32px);
   color: #bfceda;
 }
-.driverInfo, .driverFoot {
+.driverInfo,
+.driverFoot {
   border-top: 1px solid #354958;
   padding-top: 3vh;
   flex-wrap: wrap;

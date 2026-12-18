@@ -22,18 +22,18 @@ const groups = [
   sensors.slice(2, 4),
 ];
 const texts = {
-  offline: "Bağlantı yok",
-  live: "Kayıt açık",
+  offline: "Araç bağlı değil",
+  live: "Araç bağlı",
   guided: "Test sürüyor",
   snapshot: "Taranıyor",
   connecting: "Bağlanıyor",
   closing: "Kaydediliyor",
 };
 const notes = {
-  ble: "JFIND JF327’yi bulmak için tarayın. Mac’te Bluetooth izni verin.",
+  ble: "Cihaz ara düğmesine basın. Listeden JFIND JF327’yi seçip bağlanın.",
   serial:
     "Mac ile eşleşen adaptörü seçin. 38400 ve 115200 baud sırayla denenir.",
-  wifi: "Mac’i adaptörün Wi-Fi ağına bağlayın. Tara düğmesi TCP bağlantısını kontrol eder.",
+  wifi: "Mac’i adaptörün Wi-Fi ağına bağlayın. Cihaz ara düğmesi TCP bağlantısını kontrol eder.",
 };
 const guideIntro = $("guide").textContent,
   scanIntro = $("scanText").textContent;
@@ -51,7 +51,7 @@ let mode = "ble",
   packetAt = 0,
   rec = null;
 const tr = (n, d = 2) =>
-  n == null ? "null" : n.toLocaleString("tr-TR", { maximumFractionDigits: d });
+  n == null ? "—" : n.toLocaleString("tr-TR", { maximumFractionDigits: d });
 const duration = (ms) =>
   [Math.floor(ms / 60000), Math.floor(ms / 1000) % 60]
     .map((n) => String(n).padStart(2, "0"))
@@ -71,7 +71,7 @@ for (const [key, title, unit] of sensors) {
     title +
     '</span><b id="s-' +
     key +
-    '">null</b><small>' +
+    '">—</b><small>' +
     unit +
     "</small>";
   $("sensors").append(el);
@@ -106,15 +106,6 @@ function controls() {
     packet?.stopping ||
     state === "closing" ||
     (free && !$("device").value);
-  $("link").classList.toggle("danger", state !== "offline");
-  write(
-    "link",
-    packet?.stopping || state === "closing"
-      ? "Durduruluyor…"
-      : state === "offline"
-        ? "Bağlan ve kaydet"
-        : "Kaydı bitir ve ayır",
-  );
   for (const [id, kind] of [
     ["test", "guided"],
     ["snapshot", "snapshot"],
@@ -132,16 +123,13 @@ function controls() {
     state === "snapshot" ? "Taramayı durdur" : "Derin taramayı başlat",
   );
   const streaming = state === "guided";
-  const setupLocked = streaming || busy || !!rec || mic.loading;
-  $("record").disabled = setupLocked || !mic.available;
-  $("micRefresh").disabled = $("micInput").disabled = setupLocked;
-  const full = packet?.audio >= 6;
-  $("micLimit").hidden = !full;
-  if (!streaming && (!localPanel || rec || ($("record").checked && (!mic.ready || full))))
-    $("test").disabled = true;
+  setup.update(packet, streaming || busy || !!rec, packet?.audio >= 6);
   if (rec && state === "offline") $("link").disabled = true;
   $("advanced").disabled = !online || state !== "live";
-  $("bundle").disabled = $("more").disabled = $("aiExport").disabled = !online || !!rec;
+  $("bundle").disabled =
+    $("more").disabled =
+    $("aiExport").disabled =
+      !online || !packet?.meta.started_at || !!rec;
   $("attach").disabled =
     !online || busy || !!rec || !packet?.meta.started_at || packet?.audio >= 6;
 }
@@ -196,7 +184,7 @@ $("scan").onclick = async () => {
     write("deviceNote", err.message);
   } finally {
     busy = false;
-    write("scan", "Tara");
+    write("scan", "Cihaz ara");
     controls();
   }
 };
@@ -216,16 +204,23 @@ async function send(action, body) {
 }
 const action = (kind, advanced = false) => send("action", { kind, advanced });
 $("link").onclick = () =>
-  packet.state === "offline"
-    ? send("connect", {
-        mode,
-        device: $("device").value,
-        focus: $("focus").checked,
-      })
-    : action("disconnect");
+  send("connect", {
+    mode,
+    device: $("device").value,
+    focus: $("focus").checked,
+  });
+$("disconnect").onclick = async () => {
+  if (await action("disconnect")) {
+    mic.close();
+    mic.message("Mikrofon kapalı. Yeni test için tekrar arayın.");
+    setup.go("delivery");
+  }
+};
 // The Terminal opens the loopback address on the Mac. A LAN viewer never
 // announces or displays pedal instructions, even during a test.
-const localPanel = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
+const localPanel = ["127.0.0.1", "localhost", "[::1]"].includes(
+  location.hostname,
+);
 $("macOptions").hidden = !localPanel;
 $("voice").checked = localPanel;
 let audio = null;
@@ -264,14 +259,7 @@ const mic = new Microphone(controls, () => {
   driver.halt("Mikrofon bağlantısı kesildi.");
   stopRecording();
 });
-$("record").onchange = () => {
-  $("micSetup").hidden = !$("record").checked;
-  if ($("record").checked) mic.prepare(true);
-  else {
-    mic.close();
-    controls();
-  }
-};
+const setup = new Setup(mic, localPanel);
 const audioTypes = {
   m4a: "audio/mp4",
   mp4: "video/mp4",
@@ -283,10 +271,10 @@ const audioTypes = {
   ogg: "audio/ogg",
 };
 if (!localPanel) {
-  write("guide", "Testi Mac’ten başlatın. Yönergeler yalnızca Mac’te gösterilir.");
-} else if (!mic.available) {
-  write("clipStatus", "Bu tarayıcı mikrofonu açamıyor. Mac’in yerel bağlantısını kullanın veya ses dosyası ekleyin.");
-  $("clipStatus").hidden = false;
+  write(
+    "guide",
+    "Testi Mac’ten başlatın. Yönergeler yalnızca Mac’te gösterilir.",
+  );
 }
 const serverNow = () =>
   packet ? Math.round(packet.clock + performance.now() - packetAt) : null;
@@ -313,8 +301,10 @@ function clipStatus(text, error = false) {
 async function saveRecording(clip) {
   clearTimeout(clip.deadline);
   mic.close();
-  mic.message("Tekrar dinlemek için Yenile’ye basın.");
-  const blob = new Blob(clip.chunks, { type: clip.media.mimeType || clip.type });
+  mic.message("Yeni bir kayıt için mikrofonu tekrar arayın.");
+  const blob = new Blob(clip.chunks, {
+    type: clip.media.mimeType || clip.chunks[0]?.type || "audio/webm",
+  });
   try {
     if (!clip.ran) {
       clipStatus("Test başlamadı. Ses kaydı eklenmedi.", true);
@@ -322,16 +312,25 @@ async function saveRecording(clip) {
     }
     clipStatus("Ses oturuma ekleniyor…");
     const info = await upload(blob, blob.type, {
-      source: "mic", start_ms: clip.start, session_id: clip.session,
+      source: "mic",
+      start_ms: clip.start,
+      session_id: clip.session,
     });
-    clipStatus((clip.interrupted ? "Kısmi kayıt · " : "") + info.file + " oturuma eklendi.");
+    clipStatus(
+      (clip.interrupted ? "Kısmi kayıt · " : "") +
+        info.file +
+        " oturuma eklendi.",
+    );
   } catch (err) {
     clipStatus("Ses eklenemedi. " + err.message, true);
     if (blob.size) {
       const link = $("saveClip");
       if (link.hasAttribute("href")) URL.revokeObjectURL(link.href);
       link.href = URL.createObjectURL(blob);
-      link.download = "motor-" + clip.session + (blob.type.includes("mp4") ? ".m4a" : ".webm");
+      link.download =
+        "motor-" +
+        clip.session +
+        (blob.type.includes("mp4") ? ".m4a" : ".webm");
       link.hidden = false;
     }
   } finally {
@@ -342,13 +341,15 @@ async function saveRecording(clip) {
 function startRecording() {
   if (!mic.ready || rec) throw Error("Önce seçili mikrofonu kontrol edin.");
   if (packet.audio >= 6) throw Error("Ses kaydı sınırına ulaşıldı.");
-  const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find(
-    (t) => MediaRecorder.isTypeSupported(t),
-  );
-  const media = new MediaRecorder(mic.stream, type ? { mimeType: type } : {});
+  mic.clearSample();
+  const media = recorderFor(mic.stream);
   const clip = {
-    media, type, label: mic.label, session: packet.meta.session_id,
-    chunks: [], ran: false, start: serverNow(),
+    media,
+    label: mic.label,
+    session: packet.meta.session_id,
+    chunks: [],
+    ran: false,
+    start: serverNow(),
   };
   media.ondataavailable = (e) => e.data.size && clip.chunks.push(e.data);
   media.onstop = () => {
@@ -401,7 +402,8 @@ $("audioFile").onchange = async () => {
   write("audioNote", file.name + " yükleniyor…");
   try {
     const info = await upload(file, file.type || audioTypes[ext] || "", {
-      source: "file", session_id: session,
+      source: "file",
+      session_id: session,
       name: file.name,
       ...(match && { start_ms: match.start_ms, sync_r: match.r }),
     });
@@ -412,7 +414,9 @@ $("audioFile").onchange = async () => {
         info.file +
         " olarak eklendi. " +
         (info.start_ms != null
-          ? "Ses devir verisiyle otomatik hizalandı · r " + tr(info.sync.r, 2) + "."
+          ? "Ses devir verisiyle otomatik hizalandı · r " +
+            tr(info.sync.r, 2) +
+            "."
           : "Otomatik hizalama yapılamadı. Sesli yönergeler zaman işareti olarak kullanılabilir."),
     );
   } catch (err) {
@@ -442,11 +446,24 @@ function run(kind) {
   dialog.returnValue = "";
   $("warning").hidden = !advanced;
   const guided = kind === "guided";
-  const record = guided && $("record").checked;
+  const record = guided && setup.wantsMic;
   $("confirmMic").hidden = !guided;
-  write("confirmMic", record ? "Kayıt girişi · " + mic.label : "Motor sesi kaydı kapalı.");
+  write(
+    "confirmMic",
+    record
+      ? "Kayıt girişi · " + mic.label
+      : setup.source === "file"
+        ? "iPhone’da ayrı ses kaydını başlattığınızdan emin olun."
+        : "Motor sesi kaydı kapalı.",
+  );
   dialog.onclose = async () => {
-    if (dialog.returnValue !== "go" || busy || !online || packet.state !== "live") return;
+    if (
+      dialog.returnValue !== "go" ||
+      busy ||
+      !online ||
+      packet.state !== "live"
+    )
+      return;
     if (record) {
       try {
         startRecording();
@@ -662,7 +679,11 @@ function guide(d) {
   if (rec && !rec.stopping) {
     if (running) rec.seen = true;
     if (running && d.elapsed != null) rec.ran = true;
-    if ((!running && rec.seen) || (d.error && d.state !== "guided") || d.meta.session_id !== rec.session)
+    if (
+      (!running && rec.seen) ||
+      (d.error && d.state !== "guided") ||
+      d.meta.session_id !== rec.session
+    )
       stopRecording();
   }
   if (localPanel) driver.update(d, phases, durationMs, rec);
@@ -670,7 +691,10 @@ function guide(d) {
   const current = phases.findIndex((p) => p[1] === d.phase);
   if (localPanel) {
     write("guide", running ? "Mac’te test ekranı açık." : guideIntro);
-    write("remaining", Math.ceil(Math.max(0, durationMs - (d.elapsed || 0)) / 1000) + " sn");
+    write(
+      "remaining",
+      Math.ceil(Math.max(0, durationMs - (d.elapsed || 0)) / 1000) + " sn",
+    );
   } else {
     $("remaining").hidden = $("phaseBars").hidden = true;
   }
@@ -726,6 +750,11 @@ function guide(d) {
     $("report").replaceChildren(...report);
 }
 function render(d) {
+  if (packet && packet.meta.session_id !== d.meta.session_id) {
+    clipStatus("");
+    write("audioNote", "");
+  }
+
   if (
     !packet ||
     d.meta.session_id !== packet.meta.session_id ||
@@ -799,7 +828,11 @@ function connect() {
       notice("");
       packet = null;
     }
+    const initial = !packet;
     render(d);
+    if (initial && d.test_status === "complete" && d.state !== "guided")
+      setup.go("delivery", false);
+    else if (initial && d.state === "live") setup.go("wizard", false);
   };
   ws.onclose = () => {
     online = false;
@@ -815,8 +848,8 @@ function connect() {
     controls();
     meters();
     draw();
-    write("raw", "null");
-    write("hz", "null Hz");
+    write("raw", "—");
+    write("hz", "— Hz");
     if (localPanel && packet?.state === "guided")
       write("guide", "Bağlantı koptu. Gazı bırakın ve testi sonlandırın.");
     notice("Sunucuya ulaşılamıyor. Mac’teki güncel bağlantıyı kontrol edin.");

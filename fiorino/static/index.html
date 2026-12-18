@@ -2,16 +2,14 @@
 <html lang="tr">
   <head>
     <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
-    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#101e2d" />
-    <title>Fiorino OBD · Canlı telemetri</title>
+    <title>Fiorino OBD · Motor testi</title>
     <link href="/static/style.css" rel="stylesheet" />
     <script defer src="/static/sync.js"></script>
     <script defer src="/static/microphone.js"></script>
     <script defer src="/static/driver.js"></script>
+    <script defer src="/static/setup.js"></script>
     <script defer src="/static/app.js"></script>
   </head>
   <body>
@@ -28,9 +26,7 @@
       </symbol>
       <symbol id="chip" viewBox="0 0 24 24">
         <rect x="5" y="5" width="14" height="14" rx="3" />
-        <path
-          d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z"
-        />
+        <path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z" />
       </symbol>
       <symbol id="shield" viewBox="0 0 24 24">
         <path d="M12 22Q3 18 4 5l8-3 8 3q1 13-8 17M8 12l3 3 5-6" />
@@ -47,23 +43,11 @@
             /></svg
           >Fiorino <span>OBD</span>
         </div>
-        <span class="pill" id="status">Bağlantı yok</span>
-        <div class="exports">
-          <button id="bundle" class="ink">
-            <svg><use href="#download" /></svg>Kaydı indir</button
-          ><button
-            id="more"
-            aria-label="İndirme seçenekleri"
-            aria-expanded="false"
-            class="ink"
-          >
-            ⌄
-          </button>
-          <div id="formats" hidden>
-            <button data-ext="ai">AI paketi · Rapor, veri, ses</button
-            ><button data-ext="json">JSON · Tüm oturum</button
-            ><button data-ext="csv">CSV · Telemetri</button>
-          </div>
+
+        <span class="pill" id="status">Araç bağlı değil</span>
+        <div class="headerActions">
+          <span id="inputBadge" hidden></span>
+          <button id="disconnect" class="danger" hidden>Kaydı bitir ve ayır</button>
         </div>
       </div>
     </header>
@@ -71,23 +55,281 @@
       <div id="notice" role="alert" hidden></div>
       <div class="intro">
         <div>
-          <div class="kicker">
-            FIAT FIORINO &nbsp; / &nbsp; 2009 &nbsp; · &nbsp; 1.3 MULTIJET
-          </div>
-          <h1>Canlı telemetri</h1>
+          <div class="kicker">FIAT FIORINO &nbsp; / &nbsp; 2009 &nbsp; · &nbsp; 1.3 MULTIJET</div>
+          <h1>Motor testi</h1>
         </div>
-        <div class="meta">
-          <span id="time">00:00</span><span id="rows">0 örnek</span
-          ><span id="hz">null Hz</span>
+        <div class="meta" id="sessionStats" hidden>
+          <span id="time">00:00</span><span id="rows">0 örnek</span><span id="hz">— Hz</span>
         </div>
       </div>
-      <div class="top">
+      <p id="networkHint" class="card" hidden>
+        Bu cihazda araç verilerini izleyebilirsiniz. Mikrofonu ayarlamak ve testi başlatmak için
+        Mac’te Terminal’in verdiği 127.0.0.1 bağlantısını açın.
+      </p>
+      <div class="workflow">
+        <nav id="steps" aria-label="Test adımları">
+          <button data-step="sound" aria-controls="sound" aria-current="step">
+            <b>1</b><span>Ses kaydı<small id="soundState">Mikrofon seçin</small></span>
+          </button>
+          <button data-step="vehicle" aria-controls="vehicle">
+            <b>2</b><span>Araç bağlantısı<small id="carState">Adaptörü bağlayın</small></span>
+          </button>
+          <button data-step="wizard" aria-controls="wizard">
+            <b>3</b><span>Test<small id="testState">60 saniye</small></span>
+          </button>
+          <button data-step="delivery" aria-controls="delivery">
+            <b>4</b><span>Sonuçlar<small id="fileState">Rapor ve kayıtlar</small></span>
+          </button>
+        </nav>
+        <div class="card workpane">
+          <section id="sound" class="stage" aria-labelledby="soundTitle">
+            <h2 id="soundTitle" tabindex="-1">Motor sesini nasıl kaydedelim?</h2>
+            <p>Önce mikrofonu deneyin. Bu adım için araca bağlanmanız gerekmez.</p>
+            <div id="soundModes" role="group" aria-label="Ses kaynağı">
+              <button data-source="iphone" aria-pressed="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="6" y="2" width="12" height="20" rx="3" />
+                  <path d="M10 5h4m-3 14h2" /></svg
+                >iPhone
+              </button>
+              <button data-source="other" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="9" y="2" width="6" height="13" rx="3" />
+                  <path d="M5 11a7 7 0 0 0 14 0 M12 18v4M9 22h6" /></svg
+                >Mac / diğer
+              </button>
+              <button data-source="file" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 5h6l2 3h8v12H4zM9 14h6m-3-3v6" /></svg
+                >Sonradan ekle
+              </button>
+            </div>
+            <div id="phonePrep" class="prep">
+              <strong>iPhone motor sesini kaydeder, Mac size yol gösterir.</strong>
+              <ol>
+                <li>İki cihazda Wi-Fi ve Bluetooth’u açın. Kişisel Erişim Noktası’nı kapatın.</li>
+                <li>Telefonu kilitleyip Mac’in yakınında yatay ve sabit tutun.</li>
+                <li><b>iPhone’u bul</b> düğmesine basın ve tarayıcıya mikrofon izni verin.</li>
+              </ol>
+            </div>
+            <p id="otherPrep" hidden>
+              Mac’in kendi mikrofonunu veya bağlı bir mikrofonu kullanabilirsiniz. İzin verdikten
+              sonra listeden kaynağı seçin.
+            </p>
+            <div id="filePrep" class="prep" hidden>
+              <strong>iPhone ile ayrı kayıt</strong>
+              <ol>
+                <li>Testten hemen önce iPhone’da Ses Kayıtları’nı başlatın.</li>
+                <li>Telefonu güvenli bir standa yerleştirin. Komutları Mac’ten takip edin.</li>
+                <li>
+                  Test bitince kaydı AirDrop ile Mac’e aktarın. Sonuçlar adımında
+                  <b>Ses dosyası ekle</b>’yi seçin.
+                </li>
+              </ol>
+            </div>
+            <p id="noAudioPrep" class="prep" hidden>
+              Ses kaydı kapalı. Kayıt almak isterseniz yukarıdan bir kaynak seçin.
+            </p>
+            <div id="micSetup" hidden>
+              <div id="micPicker">
+                <label for="micInput">Mikrofon girişi</label>
+                <div class="devices">
+                  <select id="micInput"></select>
+                  <button id="micRefresh" class="outline">Tekrar ara</button>
+                </div>
+              </div>
+              <p id="micStatus" role="status"></p>
+              <p id="micLimit" hidden>
+                Bu oturumda altı ses kaydı var. Yeni bir oturum açın veya ses kaydını atlayın.
+              </p>
+              <div id="listen" hidden>
+                <div class="levelRow">
+                  <span id="levelText">Ses seviyesi</span>
+                  <meter
+                    id="micLevel"
+                    min="0"
+                    max="1"
+                    value="0"
+                    aria-labelledby="levelText"
+                  ></meter>
+                </div>
+                <p>Seçtiğiniz mikrofona yakın konuşun. Deneme sesi yalnızca bu sayfada kalır.</p>
+                <div class="tryRow">
+                  <button id="tryMic" class="outline">3 saniye kaydet</button>
+                  <audio id="playSample" aria-label="Deneme sesini dinle" controls hidden></audio>
+                  <button class="quiet" id="releaseMic">Mikrofonu kapat</button>
+                </div>
+                <p id="sampleStatus" role="status"></p>
+              </div>
+            </div>
+            <details id="micHelp">
+              <summary id="helpTitle">iPhone görünmüyor veya ses gelmiyor</summary>
+              <div class="help">
+                <p><b>Mac’te Sistem Ayarları → Ses → Giriş</b> bölümünü açın.</p>
+                <p>
+                  <b>iPhone görünüyorsa</b> onu seçin ve giriş seviyesinin oynadığını kontrol edin.
+                  Buraya dönüp aşağıdaki düğmeyi deneyin.
+                </p>
+                <button id="systemInput" class="outline">Mac’te seçili girişi dene</button>
+                <p>
+                  <b>iPhone görünmüyorsa</b> iki cihazda aynı Apple Hesabı ve iki faktörlü
+                  doğrulamayı kontrol edin. iPhone’da Ayarlar → Genel → AirPlay ve Devamlılık →
+                  Süreklilik Kamerası açık olmalı. AirPlay ve Sidecar’ı kapatın. Gerekirse USB
+                  kablosuyla Mac’e bağlayıp Güven’i seçin, telefonu tekrar kilitleyin ve yeniden
+                  arayın.
+                </p>
+                <p>
+                  <b>İzin reddedildiyse</b> Mac’te Sistem Ayarları → Gizlilik ve Güvenlik →
+                  Mikrofon’u ve tarayıcının bu siteye verdiği mikrofon iznini kontrol edin.
+                  Safari’de Ayarlar → Web Siteleri → Mikrofon’a bakın.
+                </p>
+                <p>
+                  iPhone XR veya daha yenisi, iOS 16+ ve macOS 13+ gerekir. Bağlantı kuramazsanız
+                  <b>Sonradan ekle</b> ile ayrı kayıt yapabilirsiniz.
+                </p>
+              </div>
+            </details>
+            <div class="stepActions">
+              <button id="findMic" class="primary">iPhone’u bul</button>
+              <button id="soundNext" class="primary" hidden>Araç bağlantısına geç →</button>
+              <button id="skipAudio" class="quiet">Ses kaydı olmadan devam et</button>
+            </div>
+          </section>
+          <section class="stage connect" id="vehicle" hidden>
+            <h2 tabindex="-1">Araca bağlanın</h2>
+            <p id="vehicleIntro">
+              OBD adaptörünü araca takın ve diğer OBD uygulamalarını kapatın. JFIND JF327 için
+              Bluetooth LE seçili kalsın.
+            </p>
+            <div id="adapterForm" class="stage">
+              <div class="tabs" id="modes">
+                <button data-mode="ble" class="on">Bluetooth LE</button
+                ><button data-mode="serial">Seri port</button
+                ><button data-mode="wifi">Wi-Fi</button>
+              </div>
+              <label for="device" id="deviceLabel">Bluetooth LE cihazı</label>
+              <div class="devices">
+                <select id="device">
+                  <option value="">Cihaz seçin</option></select
+                ><button id="scan">Cihaz ara</button>
+              </div>
+              <p id="deviceNote">
+                JFIND JF327’yi bulmak için tarayın. Mac’te Bluetooth izni verin.
+              </p>
+              <label class="check"
+                ><input
+                  title="Her bırakmanın ilk 2 saniyesinde yalnızca devir ve rail okunur."
+                  id="focus"
+                  type="checkbox"
+                />Devir ve yakıt basıncını daha sık oku</label
+              >
+              <button class="primary full" id="link" disabled>Bağlan ve kaydet</button>
+              <div class="protection">
+                <svg><use href="#shield" /></svg><span id="policy">Salt okunur</span
+                ><span id="protocol">MJD 6F3</span>
+              </div>
+            </div>
+            <div class="prep" id="connectedInfo" hidden>
+              <strong id="connectedLabel"></strong>
+              <p id="connectedRpm"></p>
+            </div>
+            <div class="stepActions">
+              <button class="primary" id="toTest" hidden>Test hazırlığına geç →</button>
+              <button class="quiet" data-goto="sound">← Ses ayarları</button>
+            </div>
+          </section>
+          <section class="stage" id="wizard" hidden>
+            <h2 tabindex="-1">Test hazırlığı <small id="remaining">60 sn</small></h2>
+            <p id="guide">
+              İki kez gaz verip bırakacaksınız. Mac’teki büyük yazıyı izleyin. Sayaç o adımın
+              bitmesine kalan süreyi gösterir.
+            </p>
+            <div class="readiness">
+              <div>
+                <b>Motor sesi</b><span id="readyAudio"></span
+                ><button class="quiet" data-goto="sound">Değiştir</button>
+              </div>
+              <div>
+                <b>Araç</b><span id="readyCar"></span
+                ><button class="quiet" data-goto="vehicle">Bağlantı</button>
+              </div>
+            </div>
+            <p class="safety">
+              Araç açık havada, sabit ve boş viteste olsun. El frenini çekin. Motor soğukken test
+              yapmayın. Telefonu sıcak kaputa veya motor bölmesine koymayın.
+            </p>
+            <div id="macOptions">
+              <label class="check"
+                ><input type="checkbox" id="voice" checked />Mac komutları sesli de okusun</label
+              >
+            </div>
+            <div class="phases" id="phaseBars" aria-hidden="true"></div>
+            <p id="testHint" role="status"></p>
+            <div class="stepActions">
+              <button id="fixTest" class="outline" hidden></button>
+              <button id="test" class="primary" disabled>Güdümlü testi başlat</button>
+            </div>
+          </section>
+          <section class="stage" id="delivery" hidden>
+            <h2 tabindex="-1">Sonuçlar ve dosyalar</h2>
+            <p id="outcome" role="status"></p>
+            <p id="finishNote" hidden>
+              İşiniz bittiyse yukarıdan <b>Kaydı bitir ve ayır</b>’ı seçin. Dosyalarınızı yeni
+              bağlantı kurmadan indirin.
+            </p>
+            <section id="results" hidden>
+              <h2>Son tamamlanan test</h2>
+              <div id="report"></div>
+            </section>
+
+            <div id="aiCard">
+              <h3>Test paketi</h3>
+              <p>Tek ZIP içinde rapor, araç verileri ve eklediğiniz ses dosyaları bulunur.</p>
+              <p id="audioCount"></p>
+              <p id="audioNote" role="status"></p>
+              <div class="aibuttons">
+                <button id="aiExport" class="primary">
+                  <svg><use href="#download" /></svg>Test paketini indir
+                </button>
+                <button id="attach" class="outline">Ses dosyası ekle</button>
+                <input
+                  type="file"
+                  id="audioFile"
+                  accept="audio/*,video/mp4,video/quicktime,.m4a,.mp3,.wav,.aac,.webm,.ogg"
+                  hidden
+                />
+                <div class="exports">
+                  <button id="bundle" aria-label="Verileri ZIP olarak indir" class="ink">
+                    <svg><use href="#download" /></svg>Sadece veriler</button
+                  ><button
+                    id="more"
+                    aria-label="İndirme seçenekleri"
+                    aria-expanded="false"
+                    class="ink"
+                  >
+                    ⌄
+                  </button>
+                  <div id="formats" hidden>
+                    <button data-ext="ai">Test paketi · Rapor, veri, ses</button
+                    ><button data-ext="json">JSON · Tüm oturum</button
+                    ><button data-ext="csv">CSV · Telemetri</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button id="repeat" class="quiet" data-goto="sound">← Yeni teste hazırlan</button>
+          </section>
+          <p id="clipStatus" role="status" hidden></p>
+          <a id="saveClip" hidden>Ses kaydını Mac’e indir</a>
+        </div>
+      </div>
+      <details class="card extra" id="livePanel">
+        <summary>Canlı veriler ve grafikler <span id="liveValue"></span></summary>
         <section class="chart">
           <div class="tools">
             <div class="tabs" id="traces">
               <button class="on" data-group="0">Devir &amp; Rail</button
-              ><button data-group="1">MAP &amp; MAF</button
-              ><button data-group="2">EGR</button>
+              ><button data-group="1">MAP &amp; MAF</button><button data-group="2">EGR</button>
             </div>
             <select id="range" aria-label="Grafik süresi">
               <option value="15">15 sn</option>
@@ -97,157 +339,50 @@
           </div>
           <div id="meters">
             <div>
-              <span id="leftName">Motor devri</span
-              ><strong id="leftVal">null</strong
+              <span id="leftName">Motor devri</span><strong id="leftVal">—</strong
               ><small id="leftUnit">d/dk</small>
             </div>
             <div>
-              <span id="rightName">Rail basıncı</span
-              ><strong id="rightVal">null</strong
+              <span id="rightName">Rail basıncı</span><strong id="rightVal">—</strong
               ><small id="rightUnit">bar</small>
             </div>
           </div>
           <div class="plot">
-            <canvas
-              id="canvas"
-              role="img"
-              aria-label="Zamana göre sensör değerleri"
-            ></canvas
+            <canvas id="canvas" role="img" aria-label="Zamana göre sensör değerleri"></canvas
             ><span id="empty">Adaptör bağlantısı bekleniyor</span>
           </div>
           <div class="legend" id="legend">
-            <span>805 d/dk hedef</span><span>780 altı</span
-            ><span id="railType"></span
+            <span>805 d/dk hedef</span><span>780 altı</span><span id="railType"></span
             ><button id="zoom">Rölantiye odaklan</button>
           </div>
         </section>
-        <section class="card connect">
-          <h2>
-            <svg><use href="#bluetooth" /></svg>Adaptör bağlantısı
-          </h2>
-          <div class="tabs" id="modes">
-            <button data-mode="ble" class="on">BLE</button
-            ><button data-mode="serial">Seri port</button
-            ><button data-mode="wifi">Wi-Fi</button>
-          </div>
-          <label for="device" id="deviceLabel">Bluetooth LE cihazı</label>
-          <div class="devices">
-            <select id="device">
-              <option value="">Cihaz seçin</option></select
-            ><button id="scan">Tara</button>
-          </div>
-          <p id="deviceNote">
-            JFIND JF327’yi bulmak için tarayın. Mac’te Bluetooth izni verin.
-          </p>
-          <label class="check"
-            ><input
-              title="Her bırakmanın ilk 2 saniyesinde yalnızca devir ve rail okunur."
-              id="focus"
-              type="checkbox"
-            />Devir ve rail öncelikli örnekleme</label
-          >
-          <button class="primary full" id="link" disabled>
-            Bağlan ve kaydet
-          </button>
-          <div class="protection">
-            <svg><use href="#shield" /></svg><span id="policy">Salt okunur</span
-            ><span id="protocol">MJD 6F3</span>
-          </div>
-        </section>
-      </div>
-      <section
-        class="card sensors"
-        id="sensors"
-        aria-label="Sensörler"
-      ></section>
-      <div class="lower">
-        <section class="card module" id="wizard">
-          <h2>
-            <svg><use href="#watch" /></svg>Güdümlü test
-            <small id="remaining">60 sn</small>
-          </h2>
-          <p id="guide" aria-live="polite">
-            İki gaz bırakma geçişinde minimum devri, rail basıncını ve
-            toparlanma süresini ölçün.
-          </p>
-          <div class="phases" id="phaseBars" aria-hidden="true"></div>
-          <div class="choices" id="macOptions">
-            <label class="check"
-              ><input type="checkbox" id="voice" checked />Mac’ten sesli yönerge</label
-            >
-            <label class="check"
-              ><input type="checkbox" id="record" />Motor sesini kaydet · iPhone veya Mac</label
-            >
-          </div>
-          <div id="micSetup" hidden>
-            <label for="micInput">Mikrofon</label>
-            <div class="devices">
-              <select id="micInput"></select>
-              <button id="micRefresh" class="outline">Yenile</button>
-            </div>
-            <meter id="micLevel" min="0" max="1" value="0" aria-label="Mikrofon seviyesi"></meter>
-            <p id="micStatus" role="status"></p>
-            <p id="micLimit" hidden>Bu oturumda altı ses kaydı var. Yeni kayıt için
-              yeni oturum açın veya ses kaydını kapatın.</p>
-            <p>iPhone’u kilitleyip aracın yanında sağlam bir standa sabitleyin.
-              Sıcak kaputun üzerine veya motor bölmesine koymayın. Kişisel Erişim
-              Noktası kapalı olsun. iPhone görünmüyorsa Mac’te Sistem Ayarları
-              → Ses → Giriş’i kontrol edip listeyi yenileyin.</p>
-          </div>
-          <p id="clipStatus" role="status" hidden></p>
-          <a id="saveClip" hidden>Ses kaydını Mac’e indir</a>
-          <button id="test" class="primary full" disabled>
-            Güdümlü testi başlat
-          </button>
-        </section>
-        <section class="card module">
+
+        <section class="sensors" id="sensors" aria-label="Sensörler"></section>
+      </details>
+      <details class="card extra" id="advancedPanel">
+        <summary>Gelişmiş araçlar · Derin tarama ve ham veriler</summary>
+        <section class="module">
           <h2>
             <svg><use href="#chip" /></svg>Marelli 6F3 <small>29 bit CAN</small>
           </h2>
           <p id="scanText">
-            Sabit rölantide ECU kimliğini, arıza kodlarını ve 465 veri bloğunu
-            okuyun. Telemetri tarama boyunca durur.
+            Sabit rölantide ECU kimliğini, arıza kodlarını ve 465 veri bloğunu okuyun. Telemetri
+            tarama boyunca durur.
           </p>
           <progress id="progress" max="465" value="0" hidden></progress>
           <label class="check choices"
-            ><input type="checkbox" id="advanced" />Gelişmiş tarama · yalnızca
-            bu sefer</label
+            ><input type="checkbox" id="advanced" />Gelişmiş tarama · yalnızca bu sefer</label
           >
-          <button id="snapshot" class="outline full" disabled>
-            Derin taramayı başlat
-          </button>
+          <button id="snapshot" class="outline full" disabled>Derin taramayı başlat</button>
         </section>
-      </div>
-      <section id="results" class="card" hidden>
-        <h2>Son tamamlanan test</h2>
-        <div id="report"></div>
-      </section>
-      <section class="card" id="aiCard">
-        <h2>Yapay zekâ ile değerlendirme</h2>
-        <p id="aiText">
-          AI paketi tek ZIP dosyasıdır. Özet rapor, sade telemetri tablosu, tam
-          kayıt ve eklenen ses kayıtları içindedir. Raporun sonunda hazır bir
-          talimat var. ZIP dosyasını Claude gibi bir yapay zekâya yükleyin.
-        </p>
-        <p id="audioNote"></p>
-        <div class="aibuttons">
-          <button id="aiExport" class="primary">AI paketini indir</button
-          ><button id="attach" class="outline">Ses dosyası ekle</button>
-          <input
-            type="file"
-            id="audioFile"
-            accept="audio/*,video/mp4,video/quicktime,.m4a,.mp3,.wav,.aac,.webm,.ogg"
-            hidden
-          />
-        </div>
-      </section>
-      <details class="card" id="details">
-        <summary>Ham yanıtlar ve ECU bilgileri</summary>
-        <pre id="raw"></pre>
+        <details class="card" id="details">
+          <summary>Ham yanıtlar ve ECU bilgileri</summary>
+          <pre id="raw"></pre>
+        </details>
       </details>
       <footer>
-        Aracı açık havada, el freni çekili ve vites boştayken test edin. Sürüş
-        sırasında kullanmayın. Kayıtlar VIN içerebilir.
+        Aracı açık havada, el freni çekili ve vites boştayken test edin. Sürüş sırasında
+        kullanmayın. Kayıtlar VIN içerebilir.
       </footer>
     </main>
     <dialog id="driver" aria-labelledby="instruction">
@@ -281,18 +416,16 @@
       <form method="dialog">
         <h2 id="confirmTitle"></h2>
         <p>
-          Aracın açık havada ve hareketsiz, vitesin boşta, el freninin çekili
-          olduğunu doğrulayın. Motor sıcakken başlayın. Anormal ses veya uyarıda
-          testi durdurun.
+          Aracın açık havada ve hareketsiz, vitesin boşta, el freninin çekili olduğunu doğrulayın.
+          Motor sıcakken başlayın. Anormal ses veya uyarıda testi durdurun.
         </p>
         <p id="warning" hidden>
-          Gelişmiş tarama 0A, 1902FF, 1800FF00, 1081 / 1003 / 1001 ve 3E00
-          kullanabilir. ECU’nun geçici teşhis oturumunu değiştirebilir.
+          Gelişmiş tarama 0A, 1902FF, 1800FF00, 1081 / 1003 / 1001 ve 3E00 kullanabilir. ECU’nun
+          geçici teşhis oturumunu değiştirebilir.
         </p>
         <p id="confirmMic" hidden></p>
         <div class="dialogbuttons">
-          <button value="cancel">Vazgeç</button
-          ><button class="primary" value="go">Başlat</button>
+          <button value="cancel">Vazgeç</button><button class="primary" value="go">Başlat</button>
         </div>
       </form>
     </dialog>

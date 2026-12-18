@@ -18,12 +18,22 @@ bash start.command
 
 Aracı açık havada, hareketsiz, el freni çekili ve vites boştayken test edin. Motor soğukken, mekanik vuruntu veya yağ basıncı uyarısı varken devir testini yapmayın. İkaz, anormal ses veya bağlantı kaybında gazı bırakın. Sürüş sırasında kullanmayın.
 
-1. **iPhone’u hazırlayın.** [Apple Süreklilik Kamerası](https://support.apple.com/tr-tr/102546) için uyumlu iPhone ve Mac’te aynı Apple Hesabı ve iki faktörlü doğrulama gerekir. Wi-Fi ile Bluetooth açık, Kişisel Erişim Noktası ve Mac’te internet paylaşımı kapalı olmalı. iPhone’da Ayarlar → Genel → AirPlay ve Süreklilik → Süreklilik Kamerası’nı açın.
-2. **Telefonu sabitleyin.** Kilitli iPhone’u Mac’e yakın, aracın yanında sağlam bir standa yatay yerleştirin. Mikrofonu açıkta bırakın. Telefonu sıcak veya titreşen kaputa, motor bölmesine ya da hareketli parçaların yanına koymayın. Telefonda Safari, QR kodu veya Ses Kayıtları gerekmez.
-3. **Mac’te bağlantıyı kurun.** Sürücü koltuğundan görebileceğiniz Mac’te **BLE → Tara → JFIND JF327 → Bağlan ve kaydet** adımlarını izleyin. Rölantide devir okunduğunu kontrol edin.
-4. **Sesi doğrulayın.** Güdümlü test kartında **Motor sesini kaydet** seçeneğini açın. Mac’te tarayıcıya mikrofon izni verin. Giriş listesinde iPhone’u ve hareket eden seviye çubuğunu kontrol edin. Gerekirse Mac’te **Sistem Ayarları → Ses → Giriş** bölümünden iPhone’u seçip uygulamada **Yenile**’ye basın. Bu sırada yalnızca seviye ölçülür. Seçili mikrofon hazır değilse sesli kayıtla test başlamaz.
-5. **Mac’ten başlatın.** **Güdümlü testi başlat** ile açılan onay penceresinde giriş adını kontrol edip **Başlat**’a basın. Mac ekranını açık, tarayıcıyı ön planda tutun. Büyük yazı o anki komutu, sayaç o adımın kalan saniyesini gösterir. “Sırada” satırı sonraki adımın önizlemesidir. İsterseniz testten önce **Mac’ten sesli yönerge** seçeneğini kapatabilirsiniz. Konuşma desteği tarayıcıya bağlıdır.
-6. **Kaydı alın.** Test sonunda ses otomatik durur. **Panele dön** ile `audio_1.*` gibi bir dosyanın oturuma eklendiğini kontrol edin. **Kaydı bitir ve ayır** ve ardından ses dahil tüm dosyalar için **AI paketini indir** düğmesini kullanın. Tekrar sesli kayıt için **Yenile**’ye basın.
+### Mac’te dört adım
+
+1. **Ses kaydı.** Telefonu kilitleyip Mac’in yakınında yatay ve sabit tutun. **iPhone → iPhone’u bul** ile tarayıcıya mikrofon izni verin. Giriş adını kontrol edin. **3 saniye kaydet**’e basın, telefona yakın konuşun ve kaydı dinleyin. Bu deneme araç bağlantısı gerektirmez. Ses örneği yalnızca sayfada kalır ve adımdan çıkınca silinir. Sonra **Araç bağlantısına geç**’i seçin.
+2. **Araç bağlantısı.** Adaptörü takın ve diğer OBD uygulamalarını kapatın. **Bluetooth LE → Cihaz ara → JFIND JF327 → Bağlan ve kaydet** adımlarını izleyin. Rölantide devri gördüğünüzde **Test hazırlığına geç**’i seçin.
+3. **Test.** Telefonu aracın yanında, güvenli bir standa sabitleyin. Mikrofonu açıkta bırakın. Telefonu sıcak veya titreşen kaputa, motor bölmesine ya da hareketli parçaların yanına koymayın. Mac’i sürücü koltuğundan göreceğiniz bir yere alın. **Güdümlü testi başlat** ile onay penceresini açın ve giriş adını kontrol edin. **Başlat**’a basınca kayıt başlar. Mac ekranını açık, sayfayı ön planda tutun. Büyük yazıyı izleyin. Sayaç o adımın kalan saniyesini, “Sırada” satırı sonraki adımı gösterir. İsterseniz başlamadan önce **Mac komutları sesli de okusun** seçeneğini kapatın.
+4. **Sonuçlar.** Test bitince ses otomatik durur. **Panele dön**’e basın. Sesin oturuma eklendiğini kontrol edin. **Kaydı bitir ve ayır**’ı, ardından **Test paketini indir**’i seçin. Yeni bir bağlantı kurmadan önce dosyalarınızı indirin.
+
+Grafikler için **Canlı veriler ve grafikler** bölümünü, Marelli taraması ve ham yanıtlar için **Gelişmiş araçlar** bölümünü açın.
+
+### iPhone bağlanmıyorsa
+
+- **Mac’te Sistem Ayarları → Ses → Giriş’i kontrol edin.** iPhone listede görünüyorsa seçin, konuşun ve giriş seviyesine bakın. Uygulamada **iPhone görünmüyor veya ses gelmiyor → Mac’te seçili girişi dene** seçeneğini kullanın. iPhone modunda kimliği doğrulanamayan bir girişle kayda başlanmaz. Özel isimli bir girişi elle seçmek için **Mac / diğer**’i kullanıp deneme kaydı alın.
+- **iPhone listede yoksa** iki cihazda aynı Apple Hesabı, iki faktörlü doğrulama, Wi-Fi ve Bluetooth’u kontrol edin. Kişisel Erişim Noktası, Mac’in internet paylaşımı, AirPlay ve Sidecar kapalı olsun. iPhone’da Ayarlar → Genel → AirPlay ve Devamlılık → Süreklilik Kamerası açık olmalı. Gerekirse USB kablosu ile bağlayıp Güven’i seçin ve iPhone’u tekrar kilitleyin. [Apple’ın gereksinimleri ve bağlantı adımları](https://support.apple.com/tr-tr/102546).
+- **Geç görünüyorsa** uygulama ilk aramada iPhone bulamayınca 30 saniye boyunca cihaz listesini kontrol eder. İzin reddedilirse otomatik tekrar denemez. Süre geçerse **Tekrar ara**’ya basın. Giriş çalışırken başka cihaza otomatik geçilmez.
+- **İzin reddedildiyse** [Mac mikrofon izinlerini](https://support.apple.com/tr-tr/guide/mac-help/mchla1b1e1fe/mac) ve tarayıcının yerel site iznini kontrol edin. Safari’de Ayarlar → Web Siteleri → Mikrofon’u açın. Mac’te Terminal’in verdiği `127.0.0.1` adresini kullanın.
+- **Alternatifler.** iPhone’da Ses Kayıtları ile ayrı ses almak için **Sonradan ekle**’yi, yalnızca araç verilerini kaydetmek için **Ses kaydı olmadan devam et**’i seçin.
 
 **Esc** veya **Testi durdur** ölçümü keser. Uygulama gaz pedalına müdahale etmez. Mikrofon ya da telemetri kesilirse gazı bırakın. Uygulama testi durdurmayı dener ve kısmi ses kaydı oluşabilir. Yükleme başarısız olursa oluşmuş kaydı sayfadan ayrılmadan **Ses kaydını Mac’e indir** bağlantısıyla saklayabilirsiniz.
 
@@ -41,11 +51,11 @@ Aracı açık havada, hareketsiz, el freni çekili ve vites boştayken test edin
 
 Aracı açık havada, hareketsiz, el freni çekili ve vites boştayken kullanın. Motor soğukken, mekanik vuruntu veya yağ basıncı uyarısı varken devir testini yapmayın. Anormal ses, ikaz veya bağlantı kaybında gazı bırakın ve durun. Uygulama gaz pedalına müdahale etmez. Sürüş sırasında paneli kullanmayın.
 
-1. Önce rölantide kısa bir kayıt alın. Ham yanıtlar bölümünden `ATI`, `ATDP`, `ATDPN`, ECU adresi, PID listesi, GATT çifti ve gerçek yanıtları inceleyin. Basınç desteklenmiyorsa ekranda `null` kalır.
-2. Üstteki hız, son beş saniyelik pencerede geçerli devir örneklerinden hesaplanır. Daha sık ölçüm için bağlanmadan önce **Devir ve rail önceliği** seçilebilir. Her gaz bırakmanın ilk iki saniyesinde rail kanalı varsa yalnız bu iki kanal okunur. Kalan sürede MAP ve MAF dörder turda bir okunur. Varsayılan mod her turda dört çekirdek kanalı okur.
+1. Önce rölantide kısa bir kayıt alın. Ham yanıtlar bölümünden `ATI`, `ATDP`, `ATDPN`, ECU adresi, PID listesi, GATT çifti ve gerçek yanıtları inceleyin. Basınç desteklenmiyorsa ekranda çizgi görünür. JSON kaydındaki değer `null` kalır.
+2. Üstteki hız, son beş saniyelik pencerede geçerli devir örneklerinden hesaplanır. Daha sık ölçüm için bağlanmadan önce **Devir ve yakıt basıncını daha sık oku** seçilebilir. Her gaz bırakmanın ilk iki saniyesinde rail kanalı varsa yalnız bu iki kanal okunur. Kalan sürede MAP ve MAF dörder turda bir okunur. Varsayılan mod her turda dört çekirdek kanalı okur.
 3. **Güdümlü testi başlat** düğmesine basın. Ekranı açık ve sayfayı ön planda tutun. Ses için cihazın sesini kontrol edin. Konuşma desteği tarayıcıya bağlıdır. Oturumun saati Mac'te tutulur.
 4. İsterseniz test bittikten sonra sabit rölantide **Derin taramayı başlat** seçeneğini kullanın. Bu sırada normal kayıt bekler. İptal edildiğinde mevcut sorgunun tamamlanması ve ELM ayarlarının geri yüklenmesi biraz sürebilir.
-5. **Kaydı bitir ve ayır** ile oturumu kapatın. **Kaydı indir** düğmesi iki dosyayı tek ZIP içinde verir. Yanındaki menüden JSON ve CSV ayrı indirilebilir. En son Terminal’de Control+C ile çıkın.
+5. **Kaydı bitir ve ayır** ile oturumu kapatın. **Sadece veriler** düğmesi iki dosyayı tek ZIP içinde verir. Yanındaki menüden JSON ve CSV ayrı indirilebilir. En son Terminal’de Control+C ile çıkın.
 
 | Süre | Etiket | Yönerge |
 |---|---|---|
@@ -77,7 +87,7 @@ Tüm taşıma türleri `fiorino/protocol.py` içindeki kesin komut listesini kul
 
 ## Yapay zekâ ile değerlendirme ve ses kaydı
 
-**AI paketini indir** düğmesi tek bir `fiorino_ai_paketi.zip` verir. Bu dosyayı Claude gibi bir yapay zekâya veya ses dosyası okuyabilen bir ajana yükleyin.
+**Test paketini indir** düğmesi tek bir `fiorino_ai_paketi.zip` verir. Bu dosyayı Claude gibi bir yapay zekâya veya ses dosyası okuyabilen bir ajana yükleyin.
 
 | Dosya | İçerik |
 |---|---|
