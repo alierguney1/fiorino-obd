@@ -83,7 +83,9 @@ Tüm taşımalar `fiorino/protocol.py` izin listesini kullanır (serbest komut, 
 | `telemetry.csv` | Ham yanıtsız tablo (`t_s` sn; boş = ölçüm yok) |
 | `fiorino_obd_session.json` | Tam kayıt |
 | `audio_N.*` | Ses kayıtları |
+| `nace_karar.json` | İsteğe bağlı: `NACE_API_KEY` tanımlıysa Nace Drex Max v2.5 kararı (`test_gecerli`, `olagandisi_bulgu`, `insan_incelemesi`, `bulgu_alani`); yoksa pakete eklenmez |
 
+- **Nace Drex (isteğe bağlı):** `export NACE_API_KEY="nace_sk_..."` yapıp paketi indirmek yeterli; anahtar yalnız sunucu tarafında okunur, rapora/pakete yazılmaz. Tek başına incelemek için: `python -m fiorino.nace_review ai_summary.json --out nace_karar.json` (`--dry-run` API çağırmaz). Nace erişilemezse paket normal şekilde üretilir.
 - **Otomatik kayıt:** Test onayıyla başlar/biter (başlamazsa atılır); mikrofon adı/kimliği rapora girmez; kablosuz gecikmeyle faz zamanları yaklaşıktır.
 - **Harici kayıt & hizalama:** iPhone Ses Kayıtları → AirDrop → **Ses dosyası ekle**. Tarayıcıda 100 ms ses eğrisi devirle çapraz korele edilir (en az `%60` örtüşme; `r < 0,35` ise başlangıç boş; sentetik hata ~`0,1 sn`, rüzgâr/konuşma/fan bozabilir). Limit: en fazla 6 dosya, 60 MB/dosya (`m4a, mp3, wav, aac, webm, ogg, mp4, mov`).
 - **Sınır:** Teşhis koymaz. Raporda VIN seri no maskelenir; tam JSON VIN içerebilir.
