@@ -29,9 +29,18 @@ def to_csv(data):
     return stream.getvalue().encode("utf-8-sig")
 
 
-def ai_bundle(data, clips):
-    """Everything an AI reviewer needs in one archive."""
+def ai_bundle(data, clips, nace_karar=None):
+    """Everything an AI reviewer needs in one archive.
+
+    When ``NACE_API_KEY`` is present (or ``nace_karar`` is passed explicitly), the
+    optional Nace Drex review is added as ``nace_karar.json``. A Nace failure never
+    blocks the archive: it is recorded as an error object instead.
+    """
     report = ai_report.summary(data)
+    if nace_karar is None and os.environ.get("NACE_API_KEY", "").strip():
+        from . import nace_review
+
+        nace_karar = nace_review.review_summary(report)
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr("ai_report.md", ai_report.markdown(report))
@@ -40,15 +49,19 @@ def ai_bundle(data, clips):
         )
         z.writestr("telemetry.csv", ai_report.telemetry_csv(data))
         z.writestr(NAME + ".json", output(data, "json"))
+        if nace_karar is not None:
+            z.writestr(
+                "nace_karar.json", json.dumps(nace_karar, ensure_ascii=False, indent=1, allow_nan=False)
+            )
         for clip in clips:
             # Compressed audio does not shrink further.
             z.writestr(clip["file"], clip["content"], compress_type=zipfile.ZIP_STORED)
     return stream.getvalue()
 
 
-def output(data, kind, clips=()):
+def output(data, kind, clips=(), nace_karar=None):
     if kind == "ai":
-        return ai_bundle(data, clips)
+        return ai_bundle(data, clips, nace_karar)
     if kind == "csv":
         return to_csv(data)
     content = json.dumps(
