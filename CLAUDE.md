@@ -15,3 +15,11 @@ Kaynak: Andrej Karpathy, ["80% of the way to ASD-STE100"](https://x.com/karpathy
 
 Kapsam: sohbet cevapları ve proje notları (`.md`). Arayüz metni, rapor, e-posta, video metni ve belge transkripsiyonu kendi üslubunu korur.
 Eski notları yalnızca bu kural için yeniden yazma.
+
+## Varsayım kuralı
+
+Kaynak: Andrej Karpathy, [modellerin en sık hatası sessiz varsayımdır](https://x.com/karpathy/status/2015883857489522876) (26 Ocak 2026).
+
+- Varsayımını açıkça yaz. Varsayım sonucu değiştirecekse önce sor.
+- Çelişki görürsen göster.
+- İstek yanlış görünüyorsa itiraz et ve daha basit yolu söyle.
