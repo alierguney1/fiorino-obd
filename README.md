@@ -1,8 +1,8 @@
-# Fiorino OBD
+# OBD Logger
 
-Fiat Fiorino 1.3 Multijet için Mac'te çalışan yerel OBD-II kayıt uygulaması (ELM327, Türkçe yönergeler; tek kişilik testte kilitli iPhone kablosuz mikrofon olarak kullanılır).
+Mac'te çalışan yerel OBD-II kayıt uygulaması (ELM327, Türkçe yönergeler; tek kişilik testte kilitli iPhone kablosuz mikrofon olarak kullanılır).
 
-- **Hedef araç:** 2009 Fiorino Euro 4, 199A2000, Magneti Marelli MJD 6F3.
+- **Araç:** Standart OBD-II (Mod 01) verileri okunur. Marelli MJD 6F3 taraması isteğe bağlıdır ve yalnız o ECU'da anlamlıdır. Test fazları ve rölanti çizgileri (805 / 780 d/dk) dizel bir motora göre ayarlıdır.
 - **Öncelikli adaptör:** JFIND JF327 BLE (fiziksel araçta henüz doğrulanmadı).
 - **Sınır:** Sahte ölçüm üretmez; mekanik nedeni tek başına belirlemez; gaz pedalına müdahale etmez.
 
@@ -12,6 +12,7 @@ Fiat Fiorino 1.3 Multijet için Mac'te çalışan yerel OBD-II kayıt uygulamas�
 - **Başlatma:** Python 3.11+ gerekir; ilk çalıştırma bağımlılıkları yerel `.venv`'e kurar ve Terminal'in verdiği `127.0.0.1` adresini açar.
   ```bash
   bash start.command               # --port 8766 (port), --no-open (otomatik pencere kapalı)
+  bash start.command --vehicle "2015 model, 1.5 dizel"   # isteğe bağlı; AI raporuna yazılır
   ```
 
 ## Tek kişilik test
@@ -64,7 +65,7 @@ Grafikler: **Canlı veriler ve grafikler**. Marelli taraması/ham yanıtlar: **G
 
 ## Okuma sınırları
 
-Tüm taşımalar `fiorino/protocol.py` izin listesini kullanır (serbest komut, arıza silme, güvenlik erişimi, yazma, aktüatör/rutin yok).
+Tüm taşımalar `obdlogger/protocol.py` izin listesini kullanır (serbest komut, arıza silme, güvenlik erişimi, yazma, aktüatör/rutin yok).
 
 - **Başlatma & DTC:** `ATSP7 → ATSP6 → ATSP0` ile `0100`; `0120`, `0140`+ PID haritaları; başlıktan tek ECU; `03` kayıtlı (aktif garantisi değil) ve `07` bekleyen DTC.
 - **BLE GATT:** JFIND/JF327 öncelikli; `FFF0`, `FFE0`, `18F0`, Nordic UART bildirim+yazma doğrulanır (yoksa durur).
@@ -74,27 +75,27 @@ Tüm taşımalar `fiorino/protocol.py` izin listesini kullanır (serbest komut, 
 
 ## AI paketi ve ses kaydı
 
-**Test paketini indir** → `fiorino_ai_paketi.zip` (ses okuyabilen AI/ajana yüklenebilir).
+**Test paketini indir** → `obd_ai_paketi.zip` (ses okuyabilen AI/ajana yüklenebilir).
 
 | Dosya | İçerik |
 |---|---|
 | `ai_report.md` | Oturum, geçerlilik, DTC, faz istatistikleri, düşüşler, veri kalitesi, Marelli özeti, ses işaretleri, TR talimat |
 | `ai_summary.json` | Makine okunur özet + pozitif Marelli ham baytları |
 | `telemetry.csv` | Ham yanıtsız tablo (`t_s` sn; boş = ölçüm yok) |
-| `fiorino_obd_session.json` | Tam kayıt |
+| `obd_session.json` | Tam kayıt |
 | `audio_N.*` | Ses kayıtları |
 | `nace_karar.json` | İsteğe bağlı: `NACE_API_KEY` tanımlıysa Nace Drex Max v2.5 kararı (`test_gecerli`, `olagandisi_bulgu`, `insan_incelemesi`, `bulgu_alani`); yoksa pakete eklenmez |
 
-- **Nace Drex (isteğe bağlı):** `export NACE_API_KEY="nace_sk_..."` yapıp paketi indirmek yeterli; anahtar yalnız sunucu tarafında okunur, rapora/pakete yazılmaz. Tek başına incelemek için: `python -m fiorino.nace_review ai_summary.json --out nace_karar.json` (`--dry-run` API çağırmaz). Nace erişilemezse paket normal şekilde üretilir.
+- **Nace Drex (isteğe bağlı):** `export NACE_API_KEY="nace_sk_..."` yapıp paketi indirmek yeterli; anahtar yalnız sunucu tarafında okunur, rapora/pakete yazılmaz. Tek başına incelemek için: `python -m obdlogger.nace_review ai_summary.json --out nace_karar.json` (`--dry-run` API çağırmaz). Nace erişilemezse paket normal şekilde üretilir.
 - **Otomatik kayıt:** Test onayıyla başlar/biter (başlamazsa atılır); mikrofon adı/kimliği rapora girmez; kablosuz gecikmeyle faz zamanları yaklaşıktır.
 - **Harici kayıt & hizalama:** iPhone Ses Kayıtları → AirDrop → **Ses dosyası ekle**. Tarayıcıda 100 ms ses eğrisi devirle çapraz korele edilir (en az `%60` örtüşme; `r < 0,35` ise başlangıç boş; sentetik hata ~`0,1 sn`, rüzgâr/konuşma/fan bozabilir). Limit: en fazla 6 dosya, 60 MB/dosya (`m4a, mp3, wav, aac, webm, ogg, mp4, mov`).
 - **Sınır:** Teşhis koymaz. Raporda VIN seri no maskelenir; tam JSON VIN içerebilir.
 
 ## Kayıt dosyaları ve gizlilik
 
-`~/FiorinoOBD/sessions/<oturum>/` altında test, tarama ve bağlantı sonunda otomatik kaydedilir (ani güç kaybı son kısmı kaybettirebilir; yeni bağlantı yeni oturum açar):
-- `fiorino_obd_session.json` (`transient_summary` son test; öncekiler `guided_tests`, `previous_snapshots`), `audio_N.*`.
-- `fiorino_obd_session.csv` (okunmayan alan `null` + `raw` dışı; yanıtsız sorguda `null` + `raw_response`; `>` istemi yazılmaz).
+`~/OBDLogger/sessions/<oturum>/` altında test, tarama ve bağlantı sonunda otomatik kaydedilir (ani güç kaybı son kısmı kaybettirebilir; yeni bağlantı yeni oturum açar):
+- `obd_session.json` (`transient_summary` son test; öncekiler `guided_tests`, `previous_snapshots`), `audio_N.*`.
+- `obd_session.csv` (okunmayan alan `null` + `raw` dışı; yanıtsız sorguda `null` + `raw_response`; `>` istemi yazılmaz).
 - **Gizlilik:** Harici sunucuya gönderilmez. VIN/ECU ID içerebileceğinden ham kayıtları herkese açık repo/issue/ekran görüntüsüne koymayın.
 
 ## Geliştirme

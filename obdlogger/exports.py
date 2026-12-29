@@ -8,8 +8,8 @@ from pathlib import Path
 from . import ai_report
 from .protocol import FIELDS
 
-NAME = "fiorino_obd_session"
-HOME = Path.home() / "FiorinoOBD" / "sessions"
+NAME = "obd_session"
+HOME = Path.home() / "OBDLogger" / "sessions"
 
 
 def to_csv(data):

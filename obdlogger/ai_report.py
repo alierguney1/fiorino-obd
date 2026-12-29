@@ -31,16 +31,17 @@ LABELS = {
 PHASE_TEXT = {key: text for _, key, text in analysis.PHASES}
 PHASE_TEXT["live"] = "Test dışı serbest kayıt"
 VIN_CMDS = ("0902", "22F190")
-PROMPT = """Sen deneyimli bir dizel motor teşhis uzmanısın. Ekteki veriler 2009 model
-Fiat Fiorino 1.3 Multijet (199A2000, Euro 4, Magneti Marelli MJD 6F3, common rail)
-aracından ELM327 uyumlu bir OBD-II adaptörüyle, araç hareketsizken alındı.
+UNKNOWN_VEHICLE = "Belirtilmedi"
+PROMPT = """Sen deneyimli bir motor teşhis uzmanısın. Ekteki veriler ELM327 uyumlu bir
+OBD-II adaptörüyle, araç hareketsizken alındı. Araç bilgisi raporun başındadır;
+belirtilmemişse marka, model veya motor varsayma.
 
 Dosyalar:
 - ai_report.md: bu özet. Ölçüm kapsamı, faz bazında istatistikler, gaz bırakma
   düşüşleri, arıza kodları, veri kalitesi ve eksikler.
 - ai_summary.json: aynı özetin makine okunur hali.
 - telemetry.csv: tüm geçerli ölçümler. t_s saniye, boş hücre ölçüm yok demektir.
-- fiorino_obd_session.json: ham adaptör yanıtları dahil tam kayıt.
+- obd_session.json: ham adaptör yanıtları dahil tam kayıt.
 - audio_*: varsa motor sesi. Rapordaki "Ses kayıtları" bölümü, test fazlarının ses
   dosyasındaki saniyelerini verir. Uygulamanın sesli yönergeleri ve bip sesi kayıtta
   duyulabilir. Zaman hizalamak için bunları kullanabilirsin.
@@ -256,7 +257,7 @@ def summary(data):
         )
     meta = data["meta"]
     return dict(
-        vehicle="Fiat Fiorino 1.3 Multijet 2009, 199A2000, Euro 4, Magneti Marelli MJD 6F3",
+        vehicle=meta.get("vehicle") or UNKNOWN_VEHICLE,
         session=dict(
             id=meta.get("session_id"),
             started_at=meta.get("started_at"),
@@ -316,7 +317,7 @@ def markdown(s):
     ses = s["session"]
     q = s["quality"]
     out = [
-        "# Fiorino OBD · Yapay zekâ değerlendirme raporu",
+        "# OBD Logger · Yapay zekâ değerlendirme raporu",
         "",
         f"**Araç** {s['vehicle']}",
         "",

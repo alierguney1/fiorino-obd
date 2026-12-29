@@ -4,8 +4,8 @@ import asyncio
 import socket
 import unittest
 
-from fiorino.elm import Elm
-from fiorino.links import TCP, LinkError
+from obdlogger.elm import Elm
+from obdlogger.links import TCP, LinkError
 
 
 class Stream(unittest.IsolatedAsyncioTestCase):

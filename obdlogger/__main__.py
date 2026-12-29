@@ -34,12 +34,15 @@ def address():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Fiorino OBD")
+    ap = argparse.ArgumentParser(description="OBD Logger")
     ap.add_argument(
         "--lan", action="store_true", help="iPhone için güvenilir yerel ağda paylaş"
     )
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-open", action="store_true")
+    ap.add_argument(
+        "--vehicle", help='rapora yazılacak araç bilgisi, ör. "2015 model, 1.5 dizel"'
+    )
     args = ap.parse_args()
     key = secrets.token_urlsafe(32)
 
@@ -47,7 +50,7 @@ def main():
         return f"http://{host}:{args.port}/#{key}"
 
     local = url("127.0.0.1")
-    print("\nFiorino OBD  ·  Mac", local, flush=True)
+    print("\nOBD Logger  ·  Mac", local, flush=True)
     if args.lan:
         import segno
 
@@ -61,7 +64,7 @@ def main():
     if not args.no_open:
         threading.Timer(1, lambda: webbrowser.open(local)).start()
     uvicorn.run(
-        create_app(key),
+        create_app(key, (args.vehicle or "").strip() or None),
         host="0.0.0.0" if args.lan else "127.0.0.1",
         port=args.port,
         access_log=False,

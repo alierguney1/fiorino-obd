@@ -6,8 +6,8 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from fiorino import ai_report, analysis, exports, recorder
-from fiorino.server import create_app
+from obdlogger import ai_report, analysis, exports, recorder
+from obdlogger.server import create_app
 
 
 def reading(t, value, phase, key):
@@ -52,7 +52,7 @@ def session():
     data["guided_tests"] = [test]
     data["dtcs"]["active"] = dict(value=["P0401"], payload_hex="430101", error=None)
     data["marelli_6f3_snapshot"]["status"] = "complete"
-    vin = "ZFA22500000123456".encode().hex().upper()
+    vin = "TSTVN000000123456".encode().hex().upper()
     data["marelli_6f3_snapshot"]["ecu_ids"]["0902"] = dict(payload_hex="490201" + vin)
     data["audio"] = [dict(file="audio_1.webm", source="mic", mime="audio/webm", start_ms=500)]
     return data
@@ -67,7 +67,7 @@ class Report(unittest.TestCase):
         self.assertEqual(s["quality"]["failed_readings"]["map_kpa"]["no_data"], 60)
         self.assertIn("map_kpa", s["quality"]["never_read"])
         # Serial digits stay private.
-        self.assertEqual(s["marelli_6f3"]["ecu_ids"]["0902"], "ZFA22500000******")
+        self.assertEqual(s["marelli_6f3"]["ecu_ids"]["0902"], "TSTVN000000******")
         phases = s["audio"][0]["tests"][0]["phases"]
         self.assertEqual(phases[0], dict(phase="idle_baseline", audio_s=0.5))
         self.assertEqual(phases[2], dict(phase="decel_dip_1", audio_s=25.5))
@@ -89,6 +89,12 @@ class Report(unittest.TestCase):
         s = ai_report.summary(data)
         self.assertIn("Tamamlanmış güdümlü test yok", " ".join(s["observations"]))
         self.assertIn("Güdümlü test yapılmadı", ai_report.markdown(s))
+
+    def test_vehicle_is_optional(self):
+        self.assertEqual(ai_report.summary(recorder.new_session())["vehicle"], "Belirtilmedi")
+        data = recorder.Recorder("2015 model, 1.5 dizel").export()
+        text = ai_report.markdown(ai_report.summary(data))
+        self.assertIn("**Araç** 2015 model, 1.5 dizel", text)
 
     def test_cold_engine_note(self):
         data = session()
@@ -124,7 +130,7 @@ class Upload(unittest.TestCase):
     def setUp(self):
         self.app = create_app("test-only")
         self.client = TestClient(self.app)
-        self.key = {"X-Fiorino-Key": "test-only"}
+        self.key = {"X-OBD-Key": "test-only"}
         self.body = b"\x00" * 2048
 
     def post(self, query, mime="audio/mp4", body=None):

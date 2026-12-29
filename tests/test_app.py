@@ -7,9 +7,9 @@ import zipfile
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from fiorino import analysis
-from fiorino.exports import NAME
-from fiorino.server import create_app
+from obdlogger import analysis
+from obdlogger.exports import NAME
+from obdlogger.server import create_app
 
 
 class Window(unittest.TestCase):
@@ -34,7 +34,7 @@ class Window(unittest.TestCase):
 class Disconnected(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(create_app("test-only"))
-        self.key = {"X-Fiorino-Key": "test-only"}
+        self.key = {"X-OBD-Key": "test-only"}
 
     def test_index_and_scripts(self):
         for path in (
@@ -90,7 +90,7 @@ class Disconnected(unittest.TestCase):
         )
 
     def test_socket(self):
-        with self.client.websocket_connect("/ws", subprotocols=["fiorino", "test-only"]) as ws:
+        with self.client.websocket_connect("/ws", subprotocols=["obdlogger", "test-only"]) as ws:
             header = ws.receive_json()
             self.assertEqual(len(header["phases"]), 6)
             self.assertEqual(header["duration_ms"], analysis.DURATION)

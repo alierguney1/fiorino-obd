@@ -2,8 +2,8 @@
 
 import unittest
 
-from fiorino import protocol as p
-from fiorino.links import NAME, short
+from obdlogger import protocol as p
+from obdlogger.links import NAME, short
 
 
 class CommandPolicy(unittest.TestCase):

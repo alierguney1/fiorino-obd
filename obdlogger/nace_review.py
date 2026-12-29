@@ -1,4 +1,4 @@
-"""Optional Nace Drex review of a Fiorino OBD ``ai_summary.json``.
+"""Optional Nace Drex review of a OBD Logger ``ai_summary.json``.
 
 The review answers four decision questions without diagnosing a fault:
 ``test_gecerli`` (is the guided test valid?), ``olagandisi_bulgu`` (is there an
@@ -10,8 +10,8 @@ Without a key the module is inert and the offline report/export works as before.
 
 CLI::
 
-    python -m fiorino.nace_review ai_summary.json --out nace_karar.json
-    python -m fiorino.nace_review ai_summary.json --dry-run
+    python -m obdlogger.nace_review ai_summary.json --out nace_karar.json
+    python -m obdlogger.nace_review ai_summary.json --dry-run
 """
 
 from __future__ import annotations
@@ -252,7 +252,7 @@ def review_summary(
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Nace Drex review of a Fiorino ai_summary.json")
+    ap = argparse.ArgumentParser(description="Nace Drex review of an ai_summary.json")
     ap.add_argument("summary", help="ai_summary.json path")
     ap.add_argument("--out", help="write review JSON here (default: stdout)")
     ap.add_argument("--model", default=os.environ.get("NACE_MODEL") or DEFAULT_MODEL)

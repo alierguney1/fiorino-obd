@@ -34,10 +34,11 @@ def now():
     return dt.datetime.now().astimezone().isoformat(timespec="milliseconds")
 
 
-def new_session():
+def new_session(vehicle=None):
     return dict(
         meta=dict(
             session_id=dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f"),
+            vehicle=vehicle,
             started_at=None,
             ended_at=None,
             connection_type=None,
@@ -76,7 +77,8 @@ def rates(rows):
 
 
 class Recorder:
-    def __init__(self):
+    def __init__(self, vehicle=None):
+        self.vehicle = vehicle
         self.discovery = Discovery()
         self.save_lock = asyncio.Lock()
         self.job = None
@@ -85,7 +87,7 @@ class Recorder:
         self.fresh()
 
     def fresh(self):
-        self.data = new_session()
+        self.data = new_session(self.vehicle)
         self.meta = self.data["meta"]
         self.start_ns = time.monotonic_ns()
         self.finish = None

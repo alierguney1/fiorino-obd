@@ -17,4 +17,4 @@ if ! cmp -s requirements.txt .venv/.installed; then
     .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
     cp requirements.txt .venv/.installed
 fi
-exec .venv/bin/python -m fiorino "$@"
+exec .venv/bin/python -m obdlogger "$@"

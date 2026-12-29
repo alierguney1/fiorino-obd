@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { driverCue } = require("../fiorino/static/driver.js");
+const { driverCue } = require("../obdlogger/static/driver.js");
 
 const phases = [
   [0, "idle_baseline"],

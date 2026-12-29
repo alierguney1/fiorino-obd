@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#101e2d" />
-    <title>Fiorino OBD · Motor testi</title>
+    <title>OBD Logger · Motor testi</title>
     <link href="/static/style.css" rel="stylesheet" />
     <script defer src="/static/sync.js"></script>
     <script defer src="/static/microphone.js"></script>
@@ -41,7 +41,7 @@
               d="M7 27 16 12h6l-9 15zm10 0 9-15h12l-3 5h-6l-2 3h6l-3 5h-6l-1 2z"
               fill="#e3fff2"
             /></svg
-          >Fiorino <span>OBD</span>
+          >OBD <span>Logger</span>
         </div>
 
         <span class="pill" id="status">Araç bağlı değil</span>
@@ -55,7 +55,7 @@
       <div id="notice" role="alert" hidden></div>
       <div class="intro">
         <div>
-          <div class="kicker">FIAT FIORINO &nbsp; / &nbsp; 2009 &nbsp; · &nbsp; 1.3 MULTIJET</div>
+          <div class="kicker">ELM327 &nbsp; · &nbsp; OBD-II</div>
           <h1>Motor testi</h1>
         </div>
         <div class="meta" id="sessionStats" hidden>
@@ -226,7 +226,7 @@
               <button class="primary full" id="link" disabled>Bağlan ve kaydet</button>
               <div class="protection">
                 <svg><use href="#shield" /></svg><span id="policy">Salt okunur</span
-                ><span id="protocol">MJD 6F3</span>
+                ><span id="protocol">OBD-II</span>
               </div>
             </div>
             <div class="prep" id="connectedInfo" hidden>

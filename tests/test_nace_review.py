@@ -4,10 +4,10 @@ import os
 import zipfile
 from unittest import mock
 
-from fiorino import exports, nace_review, recorder
+from obdlogger import exports, nace_review, recorder
 
 SUMMARY = {
-    "vehicle": "Fiat Fiorino 1.3 Multijet",
+    "vehicle": "2015, 1.5 dizel",
     "session": {
         "id": "sess-secret",
         "started_at": "2026-12-18T10:00:00+03:00",

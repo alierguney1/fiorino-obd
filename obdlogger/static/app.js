@@ -1,8 +1,8 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const secret = location.hash.slice(1) || sessionStorage.getItem("fiorino");
+const secret = location.hash.slice(1) || sessionStorage.getItem("obdlogger");
 if (location.hash) {
-  sessionStorage.setItem("fiorino", secret);
+  sessionStorage.setItem("obdlogger", secret);
   history.replaceState(null, "", location.pathname);
 }
 const sensors = [
@@ -79,7 +79,7 @@ for (const [key, title, unit] of sensors) {
 async function api(path, data) {
   const r = await fetch("/api/" + path, {
     method: data ? "POST" : "GET",
-    headers: { "X-Fiorino-Key": secret, "Content-Type": "application/json" },
+    headers: { "X-OBD-Key": secret, "Content-Type": "application/json" },
     body: data ? JSON.stringify(data) : undefined,
   });
   if (!r.ok) {
@@ -281,7 +281,7 @@ const serverNow = () =>
 async function upload(body, type, query) {
   const r = await fetch("/api/audio?" + new URLSearchParams(query), {
     method: "POST",
-    headers: { "X-Fiorino-Key": secret, "Content-Type": type },
+    headers: { "X-OBD-Key": secret, "Content-Type": type },
     body,
   });
   if (!r.ok) {
@@ -520,7 +520,7 @@ async function download(ext) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download =
-      ext === "ai" ? "fiorino_ai_paketi.zip" : "fiorino_obd_session." + ext;
+      ext === "ai" ? "obd_ai_paketi.zip" : "obd_session." + ext;
     document.body.append(a);
     a.click();
     a.remove();
@@ -776,7 +776,7 @@ function render(d) {
   write("time", duration(d.clock));
   write("rows", tr(d.count) + " örnek");
   write("hz", tr(d.hz.rpm, 1) + " Hz · RPM");
-  write("protocol", d.meta.protocol || "MJD 6F3");
+  write("protocol", d.meta.protocol || "OBD-II");
   write(
     "policy",
     d.state === "snapshot" && d.advanced ? "Gelişmiş oturum" : "Salt okunur",
@@ -811,7 +811,7 @@ function connect() {
     draw();
     return;
   }
-  ws = new WebSocket("ws://" + location.host + "/ws", ["fiorino", secret]);
+  ws = new WebSocket("ws://" + location.host + "/ws", ["obdlogger", secret]);
   ws.onmessage = (e) => {
     const d = JSON.parse(e.data);
     if (d.phases) {

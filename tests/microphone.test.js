@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const { readFileSync } = require("node:fs");
 const vm = require("node:vm");
-const source = readFileSync(require.resolve("../fiorino/static/microphone.js"), "utf8");
+const source = readFileSync(require.resolve("../obdlogger/static/microphone.js"), "utf8");
 
 function setup(options = {}) {
   const streams = [],

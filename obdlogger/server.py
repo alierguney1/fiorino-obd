@@ -32,8 +32,8 @@ class Action(BaseModel):
     advanced: StrictBool = False
 
 
-def create_app(key):
-    recorder = Recorder()
+def create_app(key, vehicle=None):
+    recorder = Recorder(vehicle)
 
     @contextlib.asynccontextmanager
     async def lifetime(app):
@@ -54,7 +54,7 @@ def create_app(key):
     @app.middleware("http")
     async def protect(request: Request, call_next):
         if request.url.path.startswith("/api/") and not allowed(
-            request.headers, request.headers.get("x-fiorino-key", "")
+            request.headers, request.headers.get("x-obd-key", "")
         ):
             return Response(status_code=403)
         response = await call_next(request)
@@ -149,7 +149,7 @@ def create_app(key):
         content = await asyncio.to_thread(
             exports.output, recorder.export(), kind, list(recorder.clips)
         )
-        filename = "fiorino_ai_paketi.zip" if kind == "ai" else f"{exports.NAME}.{kind}"
+        filename = "obd_ai_paketi.zip" if kind == "ai" else f"{exports.NAME}.{kind}"
         return Response(
             content,
             media_type=mime,
@@ -161,12 +161,12 @@ def create_app(key):
         offered = socket.scope.get("subprotocols", [])
         if (
             len(offered) != 2
-            or offered[0] != "fiorino"
+            or offered[0] != "obdlogger"
             or not allowed(socket.headers, offered[1])
         ):
             await socket.close(code=1008)
             return
-        await socket.accept(subprotocol="fiorino")
+        await socket.accept(subprotocol="obdlogger")
         cursor = 0
         session = None
         try:
